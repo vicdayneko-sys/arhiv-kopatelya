@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, master ]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -21,3 +21,12 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
           retention-days: 14
+      - name: Publish installer release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.4.1
+          name: Архив Копателя 2.4.1
+          target_commitish: ${{ github.sha }}
+          files: dist/*.exe
+          fail_on_unmatched_files: true
+          make_latest: true
