@@ -421,3 +421,4 @@ function exportFinds(){let blob=new Blob([JSON.stringify(finds,null,2)],{type:'a
 function importFinds(ev){let file=ev.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x))throw 0;finds=[...x,...finds];save();renderFinds();alert('Импортировано записей: '+x.length)}catch(e){alert('Не удалось прочитать JSON-файл.')}};r.readAsText(file);ev.target.value=''}
 save();renderCoins();
 </script><script>if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script></body></html>
+<!-- Pages deployment trigger: 2026-12-17 -->
