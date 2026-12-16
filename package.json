@@ -5,7 +5,7 @@
   "main": "main.js",
   "author": "Arhiv Kopatelya",
   "license": "UNLICENSED",
-  "scripts": { "start": "electron .", "dist": "electron-builder --win nsis" },
+  "scripts": { "start": "electron .", "dist": "electron-builder --win nsis --publish never" },
   "devDependencies": { "electron": "^37.2.0", "electron-builder": "^26.0.12" },
   "build": {
     "appId": "ru.arhivkopatelya.desktop",
