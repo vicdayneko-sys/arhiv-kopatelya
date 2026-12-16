@@ -112,7 +112,7 @@ main{padding:30px 0 60px}.hero{padding:27px 30px;border:1px solid var(--line);bo
 <script>
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const tabs=[...document.querySelectorAll('[data-tab]')];
-function openTab(name){tabs.forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===name));window.scrollTo({top:0,behavior:'smooth'});if(name==='maps'){initHistoricMap();setTimeout(()=>{if(hMap)hMap.resize()},80);}}
+function openTab(name){tabs.forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===name));window.scrollTo({top:0,behavior:'smooth'});if(name==='maps'){initModernMap();setTimeout(()=>{if(mapInstance)mapInstance.resize()},80);}}
 document.addEventListener('click',event=>{
   const button=event.target.closest('button[data-tab],button[data-go]');
   if(!button)return;
