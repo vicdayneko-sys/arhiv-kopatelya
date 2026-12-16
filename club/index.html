@@ -58,8 +58,12 @@ main{padding:30px 0 60px}.hero{padding:27px 30px;border:1px solid var(--line);bo
 <script>
 const tabs=[...document.querySelectorAll('[data-tab]')];
 function openTab(name){tabs.forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===name));window.scrollTo({top:0,behavior:'smooth'});}
-tabs.forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.tab)));
-document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.go)));
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-tab],button[data-go]');
+  if(!button)return;
+  event.preventDefault();
+  openTab(button.dataset.tab||button.dataset.go);
+});
 const coins=[
 {title:'5 копеек',period:'Российская империя',group:'империя',years:'XIX–XX века',detail:'Медная монета. Для точной атрибуции важны год, монетный двор, штемпельные особенности и сохранность.'},
 {title:'Гривенник (10 копеек)',period:'Российская империя',group:'империя',years:'XVIII–XX века',detail:'Серебряный номинал. Разновидность определяется по дате, портрету или вензелю и деталям оформления.'},
