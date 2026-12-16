@@ -1,59 +1,69 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#17130f">
-<meta name="description" content="Закрытая веб-версия Архива Копателя для участников клуба.">
-<meta name="application-name" content="Архив Копателя — клуб">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17130f"><meta name="description" content="Закрытая веб-версия Архива Копателя для участников клуба.">
+<meta name="application-name" content="Архив Копателя — клуб"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="../icon.svg" type="image/svg+xml">
 <title>Архив Копателя — клуб</title>
 <style>
-:root{color-scheme:dark;--bg:#17130f;--panel:#241d17;--panel2:#30251b;--line:#57432e;--gold:#e4c27b;--text:#f4eee4;--muted:#bcae9a;--dim:#817564}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#4b3522 0,#211912 42%,#12100e 100%);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-button,input{font:inherit}.shell{width:min(1120px,calc(100% - 32px));margin:auto}
-header{height:76px;border-bottom:1px solid #60482e;background:#17130fe8;display:flex;align-items:center;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
-.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f3d982,#a8752e);border:2px solid #f6e5a5;color:#392719;font-size:23px;font-weight:800}.brand b{display:block;color:var(--gold);font:700 19px Georgia,serif;letter-spacing:.04em}.brand small{color:var(--muted);font-size:11px}
-main{padding:42px 0 70px}.intro{text-align:center;max-width:760px;margin:0 auto 34px}.eyebrow{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}.intro h1{font:700 clamp(34px,6vw,54px)/1.1 Georgia,serif;margin:13px 0}.intro p{color:#d0c2ae;margin:0;font-size:16px}
-.layout{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:stretch}.panel{background:linear-gradient(145deg,#2c231b,#201912);border:1px solid var(--line);border-radius:18px;padding:26px;box-shadow:0 18px 50px #0003}.panel h2{font:700 24px Georgia,serif;color:var(--gold);margin:0 0 6px}.sub{color:var(--muted);font-size:13px;margin:0 0 22px}
-label{display:block;color:#e4d7c4;font-size:13px;margin:14px 0 6px}input{width:100%;padding:13px 14px;border:1px solid #705638;border-radius:10px;background:#17120e;color:var(--text);outline:none}input:focus{border-color:var(--gold);box-shadow:0 0 0 3px #e4c27b20}
-button{width:100%;padding:13px 16px;border:0;border-radius:10px;background:linear-gradient(135deg,#f0d58f,#c69a4d);color:#281d13;font-weight:800;margin-top:18px;cursor:not-allowed;opacity:.65}
-.notice{margin-top:16px;padding:13px 14px;border:1px solid #765c38;border-radius:10px;background:#3a2a1b;color:#e7d5b6;font-size:12px}
-.list{display:grid;gap:12px}.item{display:flex;gap:13px;align-items:flex-start;padding:15px;border:1px solid #4d3b29;border-radius:12px;background:#1c1712}.ico{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;background:#46331f;color:var(--gold);font-size:20px}.item b{display:block;color:#f0dfc2;margin-bottom:2px}.item span{color:var(--muted);font-size:12px}
-.privacy{margin:18px auto 0;max-width:760px;text-align:center;color:var(--dim);font-size:12px}
+:root{color-scheme:dark;--panel:#241d17;--line:#57432e;--gold:#e4c27b;--text:#f4eee4;--muted:#bcae9a;--dim:#817564}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#4b3522 0,#211912 42%,#12100e 100%);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,textarea{font:inherit}.shell{width:min(1120px,calc(100% - 32px));margin:auto}
+header{height:76px;border-bottom:1px solid #60482e;background:#17130fe8;display:flex;align-items:center;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f3d982,#a8752e);border:2px solid #f6e5a5;color:#392719;font-size:23px;font-weight:800}.brand b{display:block;color:var(--gold);font:700 19px Georgia,serif;letter-spacing:.04em}.brand small{color:var(--muted);font-size:11px}
+main{padding:38px 0 70px}.intro{text-align:center;max-width:760px;margin:0 auto 30px}.eyebrow{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}.intro h1{font:700 clamp(34px,6vw,54px)/1.1 Georgia,serif;margin:13px 0}.intro p{color:#d0c2ae;margin:0;font-size:16px}
+.panel{background:linear-gradient(145deg,#2c231b,#201912);border:1px solid var(--line);border-radius:18px;padding:25px;box-shadow:0 18px 50px #0003;margin-bottom:18px}.panel h2{font:700 24px Georgia,serif;color:var(--gold);margin:0 0 6px}.sub{color:var(--muted);font-size:13px;margin:0 0 20px}
+label{display:block;color:#e4d7c4;font-size:13px;margin:13px 0 6px}input,textarea{width:100%;padding:12px 14px;border:1px solid #705638;border-radius:10px;background:#17120e;color:var(--text);outline:none}textarea{min-height:88px;resize:vertical}input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #e4c27b20}
+button{padding:12px 16px;border:0;border-radius:10px;background:linear-gradient(135deg,#f0d58f,#c69a4d);color:#281d13;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.wide{width:100%;margin-top:17px}.secondary{background:#3a2a1b;color:#f0dfc2;border:1px solid #765c38}.danger{background:#4a2820;color:#ffe1d8;border:1px solid #875144}.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.notice{margin-top:15px;padding:13px 14px;border:1px solid #765c38;border-radius:10px;background:#3a2a1b;color:#e7d5b6;font-size:12px}.status{font-size:13px;color:var(--muted);min-height:20px;margin-top:12px}.hidden{display:none!important}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.find{border:1px solid #4d3b29;border-radius:12px;padding:15px;background:#1c1712;margin-top:11px}.find h3{margin:0 0 5px;color:#f0dfc2;font-size:16px}.find p{white-space:pre-wrap;color:var(--muted);font-size:13px;margin:4px 0}.find small{color:var(--dim)}.empty{color:var(--muted);font-size:13px;padding:15px 0}
 footer{text-align:center;color:#8f816e;border-top:1px solid #493727;padding:22px 0;font-size:12px}a{color:var(--gold)}
-@media(max-width:760px){header{height:66px}.layout{grid-template-columns:1fr}main{padding:30px 0 50px}.panel{padding:21px}.intro{margin-bottom:24px}.brand b{font-size:16px}}
+@media(max-width:700px){header{height:66px}.grid{grid-template-columns:1fr}main{padding:28px 0 50px}.panel{padding:20px}.brand b{font-size:16px}}
 </style>
 </head>
 <body>
 <header><div class="shell brand"><div class="logo">⌖</div><div><b>АРХИВ КОПАТЕЛЯ</b><small>ЗАКРЫТЫЙ КЛУБ</small></div></div></header>
 <main class="shell">
-<section class="intro"><div class="eyebrow">Пространство для участников</div><h1>Архив Копателя</h1><p>Закрытая веб-версия для своих. Открывается в браузере на компьютере и телефоне, без установки отдельной программы.</p></section>
-<section class="layout">
-<div class="panel">
-<h2>Вход в клуб</h2><p class="sub">Доступ будет выдаваться участникам лично.</p>
-<form id="login" autocomplete="off">
-<label for="email">Электронная почта</label><input id="email" type="email" placeholder="name@example.com" autocomplete="off" disabled>
-<label for="password">Пароль</label><input id="password" type="password" placeholder="Пароль" autocomplete="off" disabled>
-<button type="button" disabled>Вход скоро будет доступен</button>
+<section class="intro"><div class="eyebrow">Пространство для участников</div><h1>Архив Копателя</h1><p>Закрытая веб-версия для своих. Работает в браузере на компьютере и телефоне.</p></section>
+<section class="panel" id="authPanel">
+<h2>Вход в клуб</h2><p class="sub">Участников приглашает администратор. Самостоятельная регистрация закрыта.</p>
+<form id="loginForm">
+<label for="email">Электронная почта</label><input id="email" type="email" placeholder="Почта из приглашения" autocomplete="username" required>
+<label for="password">Пароль</label><input id="password" type="password" placeholder="Пароль" autocomplete="current-password" required>
+<button class="wide" id="loginButton" type="submit">Войти</button>
 </form>
-<div class="notice"><b>Авторизация ещё не подключена.</b><br>Это первая версия интерфейса. Пока не вводи здесь настоящий пароль: защищённый вход и приглашения будут подключены отдельным сервером авторизации.</div>
-</div>
-<div class="panel">
-<h2>Что будет внутри</h2><p class="sub">Основные разделы закрытого клуба.</p>
-<div class="list">
-<div class="item"><div class="ico">⌖</div><div><b>Исторические карты</b><span>Карты Шуберта и другие исторические материалы.</span></div></div>
-<div class="item"><div class="ico">◉</div><div><b>Каталог монет</b><span>Разновидности, справочные описания и ориентиры по состоянию VF.</span></div></div>
-<div class="item"><div class="ico">✎</div><div><b>Мои находки</b><span>Личный журнал, фотографии и заметки, видимые только владельцу.</span></div></div>
-<div class="item"><div class="ico">♧</div><div><b>Для телефона</b><span>Адаптивный интерфейс с возможностью добавить сайт на главный экран.</span></div></div>
-</div>
-</div>
+<div class="status" id="authStatus" role="status">Для включения входа администратору нужно подключить проект Supabase.</div>
 </section>
-<p class="privacy">Личные записи участников не должны быть доступны другим пользователям. Приватность будет обеспечиваться серверными правилами доступа, а не только скрытием страниц.</p>
+<section id="appPanel" class="hidden">
+<div class="panel"><div class="row"><div><h2>Мои находки</h2><p class="sub">Личный журнал. Записи доступны только твоей учётной записи.</p></div><button class="secondary" id="logoutButton" type="button">Выйти</button></div>
+<form id="findForm">
+<div class="grid"><div><label for="findTitle">Название находки</label><input id="findTitle" maxlength="120" placeholder="Например, монета 3 копейки" required></div><div><label for="findDate">Дата находки</label><input id="findDate" type="date"></div></div>
+<label for="findLocation">Место (по желанию)</label><input id="findLocation" maxlength="300" placeholder="Район или своё описание места">
+<label for="findDescription">Заметки</label><textarea id="findDescription" maxlength="5000" placeholder="Описание, состояние, обстоятельства..."></textarea>
+<button type="submit" id="saveFindButton">Сохранить находку</button>
+</form><div class="status" id="findStatus" role="status"></div></div>
+<div class="panel"><h2>Журнал</h2><div id="findsList" class="empty">Пока записей нет.</div></div>
+</section>
+<section class="panel" id="setupPanel"><h2>Разделы клуба</h2><p class="sub">Следующие модули будут подключаться постепенно.</p>
+<div class="grid">
+<div class="find"><h3>⌖ Исторические карты</h3><p>Карты Шуберта и другие исторические материалы.</p></div>
+<div class="find"><h3>◉ Каталог монет</h3><p>Разновидности, описания и справочные ориентиры VF.</p></div>
+</div></section>
+<p class="status">Личные записи защищаются серверными правилами доступа. Не используем общий публичный список находок.</p>
 </main>
 <footer><div class="shell">© 2026 Архив Копателя · <a href="../">Публичный сайт приложения</a></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {})); }
+/* Администратор вписывает Project URL и anon/publishable key из Supabase.
+   Никогда не вставляйте сюда service_role key. */
+const SUPABASE_URL = "ВСТАВЬТЕ_PROJECT_URL";
+const SUPABASE_ANON_KEY = "ВСТАВЬТЕ_ANON_KEY";
+const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("ВСТАВЬТЕ") && !SUPABASE_ANON_KEY.includes("ВСТАВЬТЕ");
+const authPanel=document.getElementById("authPanel"),appPanel=document.getElementById("appPanel"),setupPanel=document.getElementById("setupPanel");
+const authStatus=document.getElementById("authStatus"),findStatus=document.getElementById("findStatus");
+let client=null;
+const say=(el,msg)=>{el.textContent=msg};
+function showSession(session){authPanel.classList.toggle("hidden",!!session);appPanel.classList.toggle("hidden",!session);setupPanel.classList.toggle("hidden",!!session);if(session)loadFinds();}
+async function loadFinds(){const list=document.getElementById("findsList");list.textContent="Загружаем записи…";const {data,error}=await client.from("finds").select("id,title,description,location,found_at,created_at").order("created_at",{ascending:false});if(error){list.textContent="Не удалось загрузить журнал: "+error.message;return;}if(!data.length){list.textContent="Пока записей нет.";list.className="empty";return;}list.className="";list.replaceChildren();for(const f of data){const card=document.createElement("article");card.className="find";const h=document.createElement("h3");h.textContent=f.title;const p=document.createElement("p");p.textContent=[f.found_at,f.location].filter(Boolean).join(" · ");const d=document.createElement("p");d.textContent=f.description||"Без заметок";const del=document.createElement("button");del.className="danger";del.type="button";del.textContent="Удалить";del.addEventListener("click",()=>deleteFind(f.id));card.append(h,p,d,del);list.append(card);}}
+async function deleteFind(id){if(!confirm("Удалить эту запись?"))return;const {error}=await client.from("finds").delete().eq("id",id);if(error)say(findStatus,"Ошибка удаления: "+error.message);else{say(findStatus,"Запись удалена.");loadFinds();}}
+if(configured&&window.supabase){client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);client.auth.getSession().then(({data})=>showSession(data.session));client.auth.onAuthStateChange((_event,session)=>showSession(session));document.getElementById("loginForm").addEventListener("submit",async e=>{e.preventDefault();const button=document.getElementById("loginButton");button.disabled=true;say(authStatus,"Входим…");const {error}=await client.auth.signInWithPassword({email:document.getElementById("email").value,password:document.getElementById("password").value});say(authStatus,error?"Не удалось войти: "+error.message:"Вход выполнен.");button.disabled=false;});document.getElementById("logoutButton").addEventListener("click",async()=>{await client.auth.signOut();});document.getElementById("findForm").addEventListener("submit",async e=>{e.preventDefault();const {data:{user}}=await client.auth.getUser();if(!user)return;const button=document.getElementById("saveFindButton");button.disabled=true;const record={user_id:user.id,title:document.getElementById("findTitle").value.trim(),description:document.getElementById("findDescription").value.trim(),location:document.getElementById("findLocation").value.trim(),found_at:document.getElementById("findDate").value||null};const {error}=await client.from("finds").insert(record);say(findStatus,error?"Ошибка сохранения: "+error.message:"Находка сохранена.");if(!error){e.target.reset();loadFinds();}button.disabled=false;});}
+else {say(authStatus,"Подключение Supabase ещё не настроено. Поля входа пока не отправляют данные.");document.getElementById("loginButton").disabled=true;}
+if("serviceWorker"in navigator){addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
 </body></html>
