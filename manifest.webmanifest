@@ -1,0 +1,14 @@
+{
+  "name": "Архив Копателя",
+  "short_name": "Архив Копателя",
+  "description": "Исторические карты, нумизматика и журнал находок",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#211b18",
+  "theme_color": "#38291f",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
