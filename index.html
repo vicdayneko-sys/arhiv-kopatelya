@@ -54,7 +54,7 @@ main{max-width:1180px}.hero{background:linear-gradient(120deg,#38281d,#60452c);b
 </head>
 <body>
 <header><div class="headrow"><div class="brand"><div class="logo">⌖</div><div><h1>Архив Копателя</h1><p>Исторические карты · нумизматика · журнал находок</p></div></div>
-<nav id="nav"><button class="active" data-page="home">Главная</button><button data-page="maps">Карты</button><button data-page="coins">Каталог монет</button><button data-page="finds">Мои находки</button><button data-page="about">Справка</button></nav></div></header>
+<nav id="nav"><button class="active" data-page="home">Главная</button><button data-page="maps">Карты</button><button data-page="coins">Каталог монет</button><button data-page="finds">Мои находки</button><button data-page="about">Справка</button><button data-page="download">Скачать приложение</button></nav></div></header>
 <main>
 <section id="home" class="page active">
 <div class="hero"><h2>История под ногами</h2><p>Рабочее пространство для изучения старых карт, определения монет и ведения собственного каталога находок. Данные заметок сохраняются на этом устройстве.</p></div>
@@ -140,13 +140,27 @@ main{max-width:1180px}.hero{background:linear-gradient(120deg,#38281d,#60452c);b
 <div class="actions"><button class="btn primary" onclick="addFind()">Сохранить находку</button><button class="btn" onclick="exportFinds()">Экспорт JSON</button><label class="btn fit" style="margin:0">Импорт JSON<input type="file" id="importFile" accept=".json,application/json" hidden onchange="importFinds(event)"></label></div>
 </div><div id="findList" class="coinlist"></div>
 </section>
+<section id="download" class="page">
+<div class="hero"><h2>Скачать «Архив Копателя»</h2><p>Установи полноценную версию для Windows на компьютер. После установки программа запускается в отдельном окне и добавляет ярлык на рабочий стол.</p></div>
+<div class="grid">
+<div class="card">
+<div class="stat">Windows</div><h3>Установщик для Windows 10/11 · 64-bit</h3>
+<p class="muted">Файл установки .exe. Запусти его, выбери папку установки и дождись завершения. Ярлык появится в меню «Пуск» и на рабочем столе.</p>
+<div class="actions"><a class="btn primary" style="text-decoration:none" href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases/latest/download/Arhiv-Kopatelya-Setup-2.4.1.exe">Скачать для Windows (.exe)</a></div>
+<p class="small">Версия 2.4.1 · Установщик будет доступен после завершения сборки.</p>
+</div>
+<div class="card"><h3>Как установить</h3><ol class="muted"><li>Нажми «Скачать для Windows».</li><li>Открой скачанный файл .exe.</li><li>Если Windows покажет предупреждение о неизвестном издателе, проверь, что файл скачан с официальной страницы релизов этого проекта.</li><li>Следуй шагам установщика.</li></ol></div>
+</div>
+<div class="note">Установщик не подписан цифровым сертификатом издателя, поэтому Windows может показать стандартное предупреждение SmartScreen. Не запускай файлы, скачанные с посторонних сайтов.</div>
+<div class="actions"><a class="link" href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases/latest" target="_blank" rel="noopener">Все версии и история обновлений</a></div>
+</section>
 <section id="about" class="page">
 <div class="hero"><h2>О приложении</h2><p>«Архив Копателя» — прототип приложения с каталогом исторических карт и локальным хранилищем. Для полноценной офлайн-карты нужна мобильная сборка и подключённые картографические данные.</p></div>
 <div class="grid">
 <div class="card"><h3>Сохранение</h3><p class="muted">Монеты и журнал находок хранятся в localStorage браузера. Очистка данных браузера может удалить записи, поэтому делай экспорт.</p></div>
 <div class="card"><h3>Историческая точность</h3><p class="muted">Карта Шуберта Московской губернии относится к 1860 году. Названия серий и даты в справочнике нужно проверять по оригинальным листам.</p></div>
 <div class="card"><h3>Каталог монет</h3><p class="muted">Карточки дают ориентир по основным номиналам и периодам. Для точной атрибуции нужны год, легенда, металл, гурт, монетный двор и фото обеих сторон.</p></div>
-</div><div class="footer">Версия 2.3 · Локальная база разновидностей и цен VF внутри HTML. Записей с подтверждённой VF-ценой: 8.</div>
+</div><div class="footer">Версия сайта 2.4.1 · Локальная база разновидностей и цен VF внутри HTML. Записей с подтверждённой VF-ценой: 8.</div>
 </section>
 </main>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
