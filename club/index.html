@@ -102,7 +102,7 @@ main{padding:30px 0 60px}.hero{padding:27px 30px;border:1px solid var(--line);bo
 <div class="field"><label for="aiArea">Название деревни / района / участка</label><input id="aiArea" maxlength="120" placeholder="Например, Кашинский уезд или старое название деревни"></div>
 <div class="field"><label for="aiPeriod">Период карты</label><select id="aiPeriod"><option value="unknown">Неизвестен</option><option value="18">XVIII век</option><option value="19">XIX век</option><option value="20">Начало XX века</option><option value="multi">Несколько периодов</option></select></div>
 </div>
-<div class="field"><button id="aiArchiveSearch" type="button">Искать по архивным источникам</button><p class="small">Откроются поисковые запросы по выбранным архивным каталогам и справочникам. Это проверка источников, а не автоматическое чтение всех архивных дел.</p></div>
+<div class="field"><p class="small">Ниже перечислены источники, из которых исследовательский модуль должен получать сведения. Никакие внешние страницы автоматически не открываются.</p></div>
 <div id="aiArchiveSources" class="tile" aria-live="polite"><b>Источники по выбранному региону</b><p class="small">Выбери регион. Здесь появятся архивные порталы и справочники, по которым будет выполняться поиск.</p></div>
 <div class="field"><label>Какие признаки ты заметил на карте? Отметь только реально видимые.</label>
 <div class="grid">
@@ -173,20 +173,11 @@ const archiveRegions={
 };
 function renderArchiveSources(){
  const key=document.getElementById('aiRegion').value,region=archiveRegions[key],host=document.getElementById('aiArchiveSources');
- host.innerHTML='<b>'+esc(region.label)+'</b>'+region.sources.map(s=>'<p><a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.name)+'</a><br><span class="small">'+esc(s.note)+'</span></p>').join('');
+ host.innerHTML='<b>Источники данных · '+esc(region.label)+'</b>'+region.sources.map(s=>'<div style="padding:10px 0;border-bottom:1px solid #4d3b29"><b>'+esc(s.name)+'</b><br><span class="small">'+esc(s.note)+'</span><br><span class="small">Источник: '+esc(s.domain)+'</span></div>').join('');
 }
 document.getElementById('aiRegion').addEventListener('change',renderArchiveSources);
 renderArchiveSources();
-document.getElementById('aiArchiveSearch').addEventListener('click',()=>{
- const key=document.getElementById('aiRegion').value,region=archiveRegions[key],term=document.getElementById('aiArea').value.trim();
- const queries=region.sources.map(s=>{
-  const q=(term?'"'+term+'" ':'')+'(деревня OR село OR хутор OR населённый пункт) '+region.label;
-  return 'https://www.google.com/search?q='+encodeURIComponent('site:'+s.domain+' '+q);
- });
- queries.forEach(url=>window.open(url,'_blank','noopener'));
- const out=document.getElementById('aiArchiveSources');
- out.insertAdjacentHTML('beforeend','<p class="small">Открыто поисковых запросов: '+queries.length+'. Проверь даты и контекст каждого упоминания: совпадение названия ещё не доказывает, что речь об одной и той же деревне.</p>');
-});
+
 
 // Первый этап анализа: прозрачная эвристическая оценка, не машинное обучение.
 const aiWeights={road:1,water:1,field:1,yard:3,mill:3,church:2,multi:3,relief:2};
