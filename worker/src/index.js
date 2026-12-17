@@ -17,15 +17,19 @@ export default {
    const region=regions[body.region];
    const area=String(body.area||"").trim().slice(0,120);
    if(!region||area.length<2)return json({error:"Укажи регион и название района или населённого пункта."},400,cors);
-   const query=area+" "+region.queries.join(" ");
-   const safeQuery=query.slice(0,500);
-   const [archive,books]=await Promise.all([
-    fetch("https://archive.org/advancedsearch.php?q="+encodeURIComponent('('+safeQuery+') AND mediatype:texts')+"&fl[]=identifier,title,description,year,date&rows=8&page=1&output=json").then(r=>r.ok?r.json():null).catch(()=>null),
-    fetch("https://www.googleapis.com/books/v1/volumes?q="+encodeURIComponent(safeQuery)+"&maxResults=8&printType=books").then(r=>r.ok?r.json():null).catch(()=>null)
-   ]);
-   const sources=[];
-   for(const d of archive?.response?.docs||[])sources.push({provider:"Internet Archive",title:d.title||d.identifier,description:plain(d.description||"Оцифрованное историческое издание."),date:d.year||d.date||"",url:"https://archive.org/details/"+encodeURIComponent(d.identifier)});
-   for(const v of books?.items||[]){const info=v.volumeInfo||{};sources.push({provider:"Google Books",title:info.title||"Без названия",description:plain(info.description||"Библиографическая запись книги."),date:(info.publishedDate||""),url:info.infoLink||("https://books.google.com/books?id="+encodeURIComponent(v.id))});}
+   const searchTerms=region.queries.slice(0,2).map(term=>area+" "+term);
+   const batches=await Promise.all(searchTerms.map(async term=>{
+    const [ia,gb]=await Promise.all([
+     fetch("https://archive.org/advancedsearch.php?q="+encodeURIComponent('('+term+') AND mediatype:texts')+"&fl[]=identifier,title,description,year,date&rows=6&page=1&output=json").then(r=>r.ok?r.json():null).catch(()=>null),
+     fetch("https://www.googleapis.com/books/v1/volumes?q="+encodeURIComponent(term)+"&maxResults=6&printType=books").then(r=>r.ok?r.json():null).catch(()=>null)
+    ]);
+    const found=[];
+    for(const d of ia?.response?.docs||[])found.push({provider:"Internet Archive",title:d.title||d.identifier,description:plain(d.description||"Оцифрованное историческое издание."),date:d.year||d.date||"",url:"https://archive.org/details/"+encodeURIComponent(d.identifier)});
+    for(const v of gb?.items||[]){const info=v.volumeInfo||{};found.push({provider:"Google Books",title:info.title||"Без названия",description:plain(info.description||"Библиографическая запись книги."),date:info.publishedDate||"",url:info.infoLink||("https://books.google.com/books?id="+encodeURIComponent(v.id))});}
+    return found;
+   }));
+   const seen=new Set(),sources=[];
+   for(const item of batches.flat()){const key=item.provider+"|"+item.title;if(!seen.has(key)){seen.add(key);sources.push(item);}}
    const clues=Array.isArray(body.clues)?body.clues.slice(0,8).map(x=>String(x).slice(0,30)):[];
    const prompt=[
     "Ты историко-библиографический помощник. Отвечай по-русски.",
