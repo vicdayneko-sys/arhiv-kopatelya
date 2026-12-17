@@ -24,7 +24,7 @@ main{padding:30px 0 60px}.hero{padding:27px 30px;border:1px solid var(--line);bo
 <header><div class="shell head"><div class="brand"><div class="logo">⌖</div><div><b>АРХИВ КОПАТЕЛЯ</b><small>КЛУБ ИССЛЕДОВАТЕЛЕЙ</small></div></div><span class="small">Веб-версия · телефон / компьютер</span></div></header>
 <main class="shell">
 <section class="hero"><div class="eyebrow">Закрытый клуб · рабочая демоверсия</div><h1>Архив Копателя</h1><p>Исторические карты, справочник монет и журнал находок в одном месте. Интерфейс адаптируется под экран телефона.</p><div class="notice"><b>Важно:</b> пока это демонстрационный режим. Записи журнала хранятся только в этом браузере на этом устройстве. Вход по приглашениям и синхронизация появятся после подключения защищённого сервера. Не добавляй сюда точные координаты ценных находок.</div></section>
-<nav class="nav" aria-label="Разделы"><button class="active" data-tab="home">Главная</button><button data-tab="maps">Исторические карты</button><button data-tab="catalog">Каталог монет</button><button data-tab="journal">Журнал находок</button></nav>
+<nav class="nav" aria-label="Разделы"><button class="active" data-tab="home">Главная</button><button data-tab="maps">Исторические карты</button><button data-tab="analysis">ИИ-анализ карт</button><button data-tab="catalog">Каталог монет</button><button data-tab="journal">Журнал находок</button></nav>
 <section class="section active" id="home">
 <div class="grid3">
 <div class="tile"><div class="stat">01</div><h3>Исторические карты</h3><p>Открывай локальные сканы карт и изучай их на большом экране.</p><span class="tag">Просмотр локального файла</span></div>
@@ -90,6 +90,31 @@ main{padding:30px 0 60px}.hero{padding:27px 30px;border:1px solid var(--line);bo
 </div>
 <div class="note">Важно: положение карты Мещовского уезда слегка скорректировано по Мещовску. Для точного совпадения по всей площади нужна привязка по нескольким точкам координатной сетки оригинала. Спутниковая подложка Esri загружается из интернета. Яндекс-спутник подключается отдельно через официальный API-ключ; в этой версии он пока не включён.</div>
 </section>
+<section class="section" id="analysis">
+<div class="panel">
+<h2>ИИ-анализ исторических карт</h2>
+<p class="sub">Помощник ищет сочетания признаков, которые могут указывать на исчезнувшие хутора, дворы, мельницы и старые дороги. Сейчас это первая объяснимая версия анализа по отмеченным тобой признакам, а не обученная нейросеть.</p>
+<div class="notice">Результаты — исследовательские гипотезы, а не подтверждение археологического объекта. Не проводи поиск на охраняемых территориях, памятниках археологии и участках без разрешения владельца. Если есть признаки культурного слоя или древнего поселения, передай сведения специалистам.</div>
+<div class="grid">
+<div class="field"><label for="aiArea">Название района / участка</label><input id="aiArea" maxlength="120" placeholder="Например, окрестности старой деревни"></div>
+<div class="field"><label for="aiPeriod">Период карты</label><select id="aiPeriod"><option value="unknown">Неизвестен</option><option value="18">XVIII век</option><option value="19">XIX век</option><option value="20">Начало XX века</option><option value="multi">Несколько периодов</option></select></div>
+</div>
+<div class="field"><label>Какие признаки ты заметил на карте? Отметь только реально видимые.</label>
+<div class="grid">
+<label class="tile"><input type="checkbox" class="ai-clue" value="road" style="width:auto"> Старая дорога или развилка</label>
+<label class="tile"><input type="checkbox" class="ai-clue" value="water" style="width:auto"> Рядом река, ручей или пруд</label>
+<label class="tile"><input type="checkbox" class="ai-clue" value="field" style="width:auto"> Необычная граница поля / межа</label>
+<label class="tile"><input type="checkbox" class="ai-clue" value="yard" style="width:auto"> Следы дворов или группы построек</label>
+<label class="tile"><input type="checkbox" class="ai-clue" value="mill" style="width:auto"> Обозначение мельницы или плотины</label>
+<label class="tile"><input type="checkbox" class="ai-clue" value="church" style="width:auto"> Церковь, часовня или кладбище</label>
+<label class="tile"><input type="checkbox" class="ai-clue" value="multi" style="width:auto"> Объект есть на одной карте, но исчез на другой</label>
+<label class="tile"><input type="checkbox" class="ai-clue" value="relief" style="width:auto"> На местности заметны террасы / изменения рельефа</label>
+</div></div>
+<div class="field"><label for="aiNotes">Дополнительные наблюдения</label><textarea id="aiNotes" maxlength="1000" placeholder="Что именно видно, на каких листах и годах…"></textarea></div>
+<div class="row"><button id="runMapAnalysis" type="button">Проанализировать признаки</button><button id="resetMapAnalysis" type="button" class="secondary">Сбросить</button></div>
+<div id="aiResults" class="empty" aria-live="polite">Отметь признаки и запусти анализ. Помощник объяснит, какие версии стоит проверить по историческим источникам.</div>
+</div>
+</section>
 <section class="section" id="catalog">
 <div class="panel"><div class="row"><div><h2>Каталог монет</h2><p class="sub">Стартовые справочные карточки. Цены не указаны: стоимость зависит от разновидности, сохранности и рынка.</p></div><input class="search" id="coinSearch" placeholder="Поиск: номинал, год, правитель…"></div>
 <div class="row" style="margin-bottom:14px"><select id="coinPeriod" style="max-width:260px"><option value="">Все периоды</option><option value="империя">Российская империя</option><option value="ссср">СССР</option><option value="удельная">Удельные княжества</option></select><span class="small" id="coinCount"></span></div>
@@ -119,6 +144,41 @@ document.addEventListener('click',event=>{
   event.preventDefault();
   openTab(button.dataset.tab||button.dataset.go);
 });
+
+// Первый этап анализа: прозрачная эвристическая оценка, не машинное обучение.
+const aiWeights={road:1,water:1,field:1,yard:3,mill:3,church:2,multi:3,relief:2};
+const aiLabels={road:'старая дорога или развилка',water:'близость воды',field:'необычные границы полей',yard:'группа дворов / построек',mill:'мельница или плотина',church:'религиозный объект или кладбище',multi:'исчезновение объекта на поздней карте',relief:'изменение рельефа'};
+function runMapAnalysis(){
+ const clues=[...document.querySelectorAll('.ai-clue:checked')].map(x=>x.value);
+ const area=document.getElementById('aiArea').value.trim()||'Участок не назван';
+ const period=document.getElementById('aiPeriod').selectedOptions[0].textContent;
+ const notes=document.getElementById('aiNotes').value.trim();
+ const out=document.getElementById('aiResults');
+ if(!clues.length){out.innerHTML='<p class="empty">Сначала отметь хотя бы один признак, иначе анализировать буквально нечего.</p>';return;}
+ const score=clues.reduce((n,k)=>n+(aiWeights[k]||0),0);
+ const max=clues.reduce((n,k)=>n+(aiWeights[k]||0),0);
+ const strong=clues.filter(k=>['yard','mill','multi'].includes(k)).length;
+ const level=score>=8&&strong>=2?'Высокая исследовательская значимость':score>=5?'Средняя исследовательская значимость':'Низкая / предварительная значимость';
+ const reasons=clues.map(k=>'<li>'+esc(aiLabels[k])+' <span class="small">+'+(aiWeights[k]||0)+'</span></li>').join('');
+ const suggestions=[];
+ if(clues.includes('multi'))suggestions.push('Сверить даты карт и выяснить, когда объект исчез.');
+ if(clues.includes('yard'))suggestions.push('Сравнить планировку дворов на листах разных лет.');
+ if(clues.includes('water')&&clues.includes('road'))suggestions.push('Проверить, как старый путь связывал участок с переправой или водоёмом.');
+ if(clues.includes('mill'))suggestions.push('Проверить исторические описания гидросооружения и соседних поселений.');
+ if(clues.includes('field'))suggestions.push('Сопоставить межи с границами на более ранних картах.');
+ if(clues.includes('relief'))suggestions.push('Сравнить рельеф по открытым топографическим данным, не делая вывод только по спутниковому снимку.');
+ if(!suggestions.length)suggestions.push('Найти второй исторический источник и проверить, повторяется ли признак.');
+ out.innerHTML='<div class="tile"><div class="small">Участок: '+esc(area)+' · Период: '+esc(period)+'</div><h3 style="margin-top:8px">'+level+'</h3><p>Сумма веса признаков: <b>'+score+'</b>. Это не вероятность существования объекта и не статистическая модель.</p><h3>Что повлияло на оценку</h3><ul>'+reasons+'</ul><h3>Что проверить дальше</h3><ul>'+suggestions.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(notes?'<p><b>Твои заметки:</b> '+esc(notes)+'</p>':'')+'<p class="small">Оценка носит ориентировочный характер. Наличие дороги, воды или необычной межи само по себе не доказывает существование поселения.</p></div>';
+}
+document.getElementById('runMapAnalysis').addEventListener('click',runMapAnalysis);
+document.getElementById('resetMapAnalysis').addEventListener('click',()=>{
+ document.querySelectorAll('.ai-clue').forEach(x=>x.checked=false);
+ document.getElementById('aiArea').value='';
+ document.getElementById('aiPeriod').value='unknown';
+ document.getElementById('aiNotes').value='';
+ document.getElementById('aiResults').textContent='Отметь признаки и запусти анализ.';
+});
+
 const coins=[
 {title:'5 копеек',period:'Российская империя',group:'империя',years:'XIX–XX века',detail:'Медная монета. Для точной атрибуции важны год, монетный двор, штемпельные особенности и сохранность.'},
 {title:'Гривенник (10 копеек)',period:'Российская империя',group:'империя',years:'XVIII–XX века',detail:'Серебряный номинал. Разновидность определяется по дате, портрету или вензелю и деталям оформления.'},
