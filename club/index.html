@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#17130f"><meta name="description" content="Демонстрационная веб-версия клуба Архив Копателя.">
+<meta name="theme-color" content="#17130f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Архив Копателя"><meta name="format-detection" content="telephone=no"><meta name="description" content="Демонстрационная веб-версия клуба Архив Копателя.">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="../icon.svg" type="image/svg+xml">
 <title>Архив Копателя — клуб</title>
 <style>
@@ -17,13 +17,74 @@ main{padding:30px 0 60px}.hero{padding:27px 30px;border:1px solid var(--line);bo
 #historicMapCanvas{height: min(62vh,620px);min-height:320px;width:100%;border:1px solid #705638;border-radius:12px;overflow:hidden;background:#17120e;touch-action:pan-x pan-y}#historicMapCanvas .maplibregl-ctrl button{width:auto;padding:0;background:#fff;color:#222;border-radius:4px}#historicMapCanvas .maplibregl-ctrl-group{background:#fff}@media(max-width:520px){#historicMapCanvas{height:55vh;min-height:300px}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}\n
 /* Original v2.3 map module styling adapted to the club layout */
 #maps .card{background:linear-gradient(145deg,#2c231b,#201912);border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:14px}#maps .card h3{margin:0 0 7px;color:var(--gold);font:700 19px Georgia,serif}#maps .muted{color:var(--muted);font-size:13px}#maps .small{font-size:12px;color:var(--dim)}#maps .tag{display:inline-block;border:1px solid #765c38;border-radius:30px;padding:3px 9px;color:#e7d5b6;font-size:11px;margin:4px 4px 0 0}#maps .map-status{padding:10px 12px;color:var(--muted);font-size:12px}#maps #modernMap{height:min(62vh,620px);min-height:320px;width:100%;border:1px solid #705638;border-radius:12px;overflow:hidden;background:#17120e;touch-action:pan-x pan-y}#maps #modernMap .maplibregl-ctrl button{width:auto;padding:0;background:#fff;color:#222;border-radius:4px}#maps #modernMap .maplibregl-ctrl-group{background:#fff}#maps .map-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}#maps .map-tools .field{min-width:0;margin:0}#maps .map-action{display:flex;justify-content:flex-end;margin-top:10px}#maps .coin{border:1px solid #4d3b29;border-radius:13px;padding:16px;background:#1c1712;margin-top:12px}#maps .nom{font-weight:800;color:#f0dfc2;margin-bottom:6px}#maps .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}#maps .btn{width:auto}#maps .note{margin-top:14px;padding:12px 14px;border:1px solid #765c38;border-radius:10px;background:#3a2a1b;color:#e7d5b6;font-size:12px}#maps input[type=range]{padding:0;accent-color:var(--gold)}@media(max-width:600px){#maps #modernMap{height:55vh;min-height:300px}#maps .map-tools{grid-template-columns:1fr}#maps .map-action{justify-content:stretch}#maps .map-action button{width:100%}}
+
+/* iPhone / iPad touch-first layout */
+html{min-height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:76px}
+body{min-height:100dvh;-webkit-tap-highlight-color:transparent}
+button,a,input,select,textarea{touch-action:manipulation}
+button,[role=button]{-webkit-appearance:none}
+@media(max-width:600px){
+  body{padding-bottom:calc(86px + env(safe-area-inset-bottom));overscroll-behavior-y:contain}
+  header{height:58px;padding-top:env(safe-area-inset-top)}
+  .brand{gap:9px}.logo{width:36px;height:36px;font-size:20px}
+  .brand b{font-size:15px;letter-spacing:.02em}.brand small{font-size:9px}
+  header .head>.small{display:none}
+  main.shell{padding-top:13px;padding-bottom:18px}
+  .shell{width:calc(100% - 20px)}
+  .hero{padding:18px 16px;border-radius:15px;margin-bottom:12px}
+  .hero h1{font-size:29px;line-height:1.08}
+  .hero p{font-size:14px}
+  .notice{font-size:12px;line-height:1.45}
+  .nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
+    width:100%;margin:0;padding:7px 7px calc(7px + env(safe-area-inset-bottom));
+    overflow:visible;border-top:1px solid #765c38;
+    background:rgba(22,17,13,.97);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:0 -8px 24px #0006
+  }
+  .nav button{min-width:0;min-height:49px;height:auto;padding:7px 2px;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    white-space:normal;overflow-wrap:anywhere;font-size:10px;line-height:1.15;
+    border:1px solid transparent;background:#302419;color:#e9d8bd}
+  .nav button.active{border-color:#f0d58f}
+  .panel{padding:15px;margin-bottom:12px;border-radius:14px}
+  .panel h2{font-size:21px}
+  .grid,.grid3{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .tile,.coin,.entry{padding:12px;min-width:0}
+  .tile h3,.coin h3,.entry h3{font-size:14px}
+  .tile p,.coin p,.entry p{font-size:12px}
+  .stat{font-size:23px}
+  .row{gap:8px}
+  .row>button{flex:1 1 auto;min-height:44px}
+  button{min-height:44px;padding:11px 12px}
+  input,textarea,select{font-size:16px;min-height:44px;padding:11px 12px}
+  textarea{min-height:110px}
+  .field{margin:10px 0}
+  .search{max-width:none}
+  #historicMapCanvas,#maps #modernMap{height:52dvh;min-height:280px;max-height:520px}
+  #maps .map-tools{grid-template-columns:1fr}
+  #maps .map-action button{width:100%;min-height:46px}
+  #maps .card{padding:13px}
+  #maps .map-status{line-height:1.4}
+  #overlayNudgeStep{font-size:16px}
+  footer{padding:15px 0 5px}
+}
+@media(max-width:370px){
+  .nav{gap:2px;padding-left:4px;padding-right:4px}
+  .nav button{font-size:9px;padding-left:1px;padding-right:1px}
+  .grid,.grid3{grid-template-columns:1fr}
+}
+@supports(padding:max(0px)){
+  @media(max-width:600px){.nav{padding-bottom:max(7px,env(safe-area-inset-bottom))}}
+}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
 </head>
 <body>
-<header><div class="shell head"><div class="brand"><div class="logo">⌖</div><div><b>АРХИВ КОПАТЕЛЯ</b><small>КЛУБ ИССЛЕДОВАТЕЛЕЙ</small></div></div><span class="small">Веб-версия · телефон / компьютер</span></div></header>
+<header><div class="shell head"><div class="brand"><div class="logo">⌖</div><div><b>АРХИВ КОПАТЕЛЯ</b><small>КЛУБ ИССЛЕДОВАТЕЛЕЙ</small></div></div><span class="small">Версия для iPhone, iPad и компьютера</span></div></header>
 <main class="shell">
-<section class="hero"><div class="eyebrow">Закрытый клуб · рабочая демоверсия</div><h1>Архив Копателя</h1><p>Исторические карты, справочник монет и журнал находок в одном месте. Интерфейс адаптируется под экран телефона.</p><div class="notice"><b>Важно:</b> пока это демонстрационный режим. Записи журнала хранятся только в этом браузере на этом устройстве. Вход по приглашениям и синхронизация появятся после подключения защищённого сервера. Не добавляй сюда точные координаты ценных находок.</div></section>
+<section class="hero"><div class="eyebrow">Закрытый клуб · рабочая демоверсия</div><h1>Архив Копателя</h1><p>Исторические карты, справочник монет и журнал находок в одном месте. Интерфейс адаптирован для сенсорного управления на iPhone и iPad.</p><div class="notice"><b>Важно:</b> пока это демонстрационный режим. Записи журнала хранятся только в этом браузере на этом устройстве. Вход по приглашениям и синхронизация появятся после подключения защищённого сервера. Не добавляй сюда точные координаты ценных находок.</div></section>
 <nav class="nav" aria-label="Разделы"><button class="active" data-tab="home">Главная</button><button data-tab="maps">Исторические карты</button><button data-tab="analysis">ИИ-анализ карт</button><button data-tab="catalog">Каталог монет</button><button data-tab="journal">Журнал находок</button></nav>
 <section class="section active" id="home">
 <div class="grid3">
