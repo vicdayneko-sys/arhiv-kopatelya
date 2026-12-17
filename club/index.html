@@ -186,7 +186,7 @@ button,[role=button]{-webkit-appearance:none}
 <div class="panel">
 <div class="row"><div><h2>Каталог монет Российской империи</h2><p class="sub">1700–1917 · структура: правитель → номинал → год → разновидность. В карточках указываются только проверенные характеристики; неизвестные данные не выдумываются.</p></div><input class="search" id="coinSearch" placeholder="Поиск: правитель, номинал, год, Биткин, признак…"></div>
 <div class="row" style="margin:12px 0"><select id="coinPeriod" style="max-width:260px"><option value="">Все правители</option><option value="петр-i">Пётр I</option><option value="екатерина-i">Екатерина I</option><option value="петр-ii">Пётр II</option><option value="анна">Анна Иоанновна</option><option value="иван-vi">Иван VI</option><option value="елизавета">Елизавета Петровна</option><option value="петр-iii">Пётр III</option><option value="екатерина-ii">Екатерина II</option><option value="павел-i">Павел I</option><option value="александр-i">Александр I</option><option value="николай-i">Николай I</option><option value="александр-ii">Александр II</option><option value="александр-iii">Александр III</option><option value="николай-ii">Николай II</option></select><span class="small" id="coinCount"></span></div>
-<div class="tile" style="margin-bottom:14px"><b>Раздел каталога</b><p class="small">Сейчас восстановлен подробный блок по деньге Анны Иоанновны 1731 года. В нём 15 каталожных разновидностей: 6 с узорчатым крестом державы и 9 с простым. Остальные годы и правители будут добавляться отдельными проверенными записями, а не пустыми шаблонами.</p></div>
+<div class="tile" style="margin-bottom:14px"><b>Раздел каталога</b><p class="small">Каталог разбит на 14 отдельных карточек правителей. Внутри собраны основные монетные серии, номиналы, металлы, периоды выпуска и признаки разновидностей. Для деньги Анны Иоанновны 1731 года отдельно показаны 15 позиций Биткина №272–286. Это справочник основных серий, а не исчерпывающий реестр всех штемпелей.</p></div>
 <div class="grid" id="coinList"></div>
 </div>
 </section>
@@ -303,52 +303,46 @@ document.getElementById('resetMapAnalysis').addEventListener('click',()=>{
  document.getElementById('aiResults').textContent='Отметь признаки и запусти анализ.';
 });
 
-const coinPhotoFront='https://commons.wikimedia.org/wiki/Special:FilePath/Монета_денга_Российская_империя_1731_front.jpg';
-const coinPhotoBack='https://commons.wikimedia.org/wiki/Special:FilePath/Монета_денга_Российская_империя_1731_back.jpg';
-const annaDenga1731=[
-{bitkin:'272',cross:'Узорчатый',feature:'Лавровая ветвь из 9 листьев',rarity:'обычная'},
-{bitkin:'273',cross:'Узорчатый',feature:'Лавровая ветвь из 11 листьев',rarity:'обычная'},
-{bitkin:'274',cross:'Узорчатый',feature:'Лавровая ветвь из 13 листьев',rarity:'обычная'},
-{bitkin:'275 (R)',cross:'Узорчатый',feature:'Розетка из 4 лепестков',rarity:'R'},
-{bitkin:'276',cross:'Узорчатый',feature:'Над годом одна черта',rarity:'обычная'},
-{bitkin:'277 (R)',cross:'Узорчатый',feature:'Над годом нет черты',rarity:'R'},
-{bitkin:'278',cross:'Простой',feature:'Лавровая ветвь из 7 листьев',rarity:'обычная'},
-{bitkin:'279',cross:'Простой',feature:'Лавровая ветвь из 9 листьев, вариант 1',rarity:'обычная'},
-{bitkin:'280',cross:'Простой',feature:'Лавровая ветвь из 9 листьев, вариант 2',rarity:'обычная'},
-{bitkin:'281',cross:'Простой',feature:'Лавровая ветвь из 11 листьев',rarity:'обычная'},
-{bitkin:'282',cross:'Простой',feature:'Лавровая ветвь из 13 листьев',rarity:'обычная'},
-{bitkin:'283',cross:'Простой',feature:'Короны без крестов',rarity:'обычная'},
-{bitkin:'284 (R1)',cross:'Простой',feature:'Розетка из 4 лепестков',rarity:'R1'},
-{bitkin:'285 (R)',cross:'Простой',feature:'Над годом одна черта',rarity:'R'},
-{bitkin:'286 (R1)',cross:'Простой',feature:'Над годом нет черты',rarity:'R1'}
-].map(v=>({ruler:'Анна Иоанновна',rulerKey:'анна',title:'Деньга',year:'1731',period:'Российская империя',group:'анна',bitkin:v.bitkin,cross:v.cross,feature:v.feature,rarity:v.rarity,metal:'Медь',mint:'Красный монетный двор (Москва)',weight:'около 8,19 г',diameter:'около 25,5 мм',thickness:'Нет надёжных данных',edge:'Сетчатый',mintage:'Не установлен',vf:'Требует подтверждения по проходам именно этой разновидности',front:coinPhotoFront,back:coinPhotoBack,photoNote:'Типовые фотографии деньги 1731 года из коллекции Музея денег Национального банка Беларуси. Это не снимок конкретного штемпельного варианта.'}));
-const coinRulers=[
-{key:'петр-i',name:'Пётр I',years:'1682–1725'},{key:'екатерина-i',name:'Екатерина I',years:'1725–1727'},{key:'петр-ii',name:'Пётр II',years:'1727–1730'},{key:'анна',name:'Анна Иоанновна',years:'1730–1740'},{key:'иван-vi',name:'Иван VI',years:'1740–1741'},{key:'елизавета',name:'Елизавета Петровна',years:'1741–1761'},{key:'петр-iii',name:'Пётр III',years:'1761–1762'},{key:'екатерина-ii',name:'Екатерина II',years:'1762–1796'},{key:'павел-i',name:'Павел I',years:'1796–1801'},{key:'александр-i',name:'Александр I',years:'1801–1825'},{key:'николай-i',name:'Николай I',years:'1825–1855'},{key:'александр-ii',name:'Александр II',years:'1855–1881'},{key:'александр-iii',name:'Александр III',years:'1881–1894'},{key:'николай-ii',name:'Николай II',years:'1894–1917'}];
-const coins=annaDenga1731;
+
+const rulers=[
+['петр-i','Пётр I','1682–1725','Рубль|серебро|1701–1725|Портрет, орёл, дата, двор и гурт;Полтина|серебро|1701–1725|Портрет, герб и штемпели;Полуполтинник|серебро|1701–1713|Даты и легенда;Гривенник|серебро|1701–1725|Даты и монетные дворы;Алтын|серебро|1704–1718|Оформление и даты;Копейка|медь|1704–1725|Крестовые и портретные типы;Деньга|медь|1700–1718|Тип всадника, буквы и даты;Полушка|медь|1700–1718|Изображение и легенда;Червонец|золото|1701–1725|Портрет, орёл и гурт'],
+['екатерина-i','Екатерина I','1725–1727','Рубль|серебро|1725–1727|Портрет, орёл и дата;Полтина|серебро|1725–1727|Портрет и герб;Гривенник|серебро|1726–1727|Дата и легенда;2 рубля|золото|1726|Редкий золотой номинал;5 копеек|медь|1726–1727|Крестовые типы;Рубль-плата|медь|1725–1727|Квадратные платы и весовые варианты'],
+['петр-ii','Пётр II','1727–1730','Рубль|серебро|1727–1730|Портрет, легенда и двор;Полтина|серебро|1727–1729|Портрет и герб;2 рубля|золото|1727|Штемпельные варианты;Дукат|золото|1729|Штемпельные варианты;5 копеек|медь|1727–1729|Крестовые и гербовые типы;Копейка|медь|1728–1729|Оформление и даты'],
+['анна','Анна Иоанновна','1730–1740','Рубль|серебро|1730–1740|Портрет, орёл, дата и двор;Полтина|серебро|1730–1740|Портрет и герб;Гривенник|серебро|1731–1740|Даты и штемпели;5 копеек|медь|1730-е|Крестовые и гербовые типы;Деньга|медь|1731|15 разновидностей Биткин №272–286;Полушка|медь|1730-е|Изображение и легенда;10 рублей|золото|1730-е|Портрет и штемпели'],
+['иван-vi','Иван VI Антонович','1740–1741','Рубль|серебро|1741|Портрет и легенда;Полтина|серебро|1741|Портрет и герб;Гривенник|серебро|1741|Штемпели;Копейка|медь|1740–1741|Гербовые типы и буквы;Деньга и полушка|медь|1740–1741|Номинал и оформление'],
+['елизавета','Елизавета Петровна','1741–1761','Рубль|серебро|1741–1761|Портрет, орёл, гурт и двор;Полтина|серебро|1742–1761|Портрет и герб;Гривенник|серебро|1742–1761|Даты и штемпели;5 копеек|медь|1757–1761|Перечеканы, герб и гурт;1 копейка|медь|1750-е–1761|Герб и дата;Деньга и полушка|медь|1740-е–1761|Изображение и штемпели;10 рублей|золото|1750-е|Портрет'],
+['петр-iii','Пётр III','1761–1762','Рубль|серебро|1762|Портрет, орёл и гурт;Полтина|серебро|1762|Портрет и герб;Гривенник|серебро|1762|Штемпели;10 копеек|серебро|1762|Малый серебряный номинал;Копейка|медь|1762|Вензель и гурт;Деньга и полушка|медь|1762|Номинал и штемпели'],
+['екатерина-ii','Екатерина II','1762–1796','Рубль|серебро|1762–1796|Портрет, даты, минцмейстер, двор и гурт;Полтина|серебро|1764–1796|Портрет и орёл;25 копеек|серебро|1770-е–1790-е|Даты и штемпели;20 копеек|серебро|1760-е–1790-е|Портрет и герб;15 копеек|серебро|1760-е–1790-е|Штемпели;10 копеек|серебро|1760-е–1790-е|Дата и двор;5 копеек|медь|1763–1796|Сибирские и общегосударственные типы;2 копейки|медь|1763–1796|Герб и гурт;Деньга|медь|1763–1796|Дата и двор;Полушка|медь|1763–1796|Буквы и оформление;5 рублей|золото|1760-е–1790-е|Портрет;10 рублей|золото|1760-е–1790-е|Портрет и орёл'],
+['павел-i','Павел I','1796–1801','Рубль|серебро|1796–1801|Вензель, корона, орёл и гурт;Полтина|серебро|1797–1801|Вензель и герб;Гривенник|серебро|1797–1801|Даты;5 копеек|медь|1797–1801|Крестовые и вензельные типы;2 копейки|медь|1797–1801|Вензель и гурт;Копейка|медь|1797–1801|Вензель;Деньга|медь|1797–1798|Буквы и дата;Червонец|золото|1796–1797|Штемпельные варианты'],
+['александр-i','Александр I','1801–1825','Рубль|серебро|1801–1825|Портретные и безпортретные типы;Полтина|серебро|1802–1825|Портрет и гурт;25 копеек|серебро|1810-е–1825|Даты;20 копеек|серебро|1802–1825|Орёл и инициалы;10 копеек|серебро|1802–1825|Штемпели;5 копеек|медь|1810–1825|Весовые реформы и тип орла;2 копейки|медь|1810–1825|Орёл и гурт;Копейка|медь|1810–1825|Двор и штемпели;Деньга и полушка|медь|1800-е–1810-е|Типы и даты;5 рублей|золото|1800-е–1825|Портрет'],
+['николай-i','Николай I','1825–1855','Рубль|серебро|1826–1855|Портрет, минцмейстер, двор и гурт;Полтина|серебро|1826–1855|Портрет и герб;25 копеек|серебро|1827–1855|Портрет и инициалы;20 копеек|серебро|1826–1855|Штемпели;10 копеек|серебро|1826–1855|Орёл и двор;5 копеек|серебро|1826–1855|Штемпели;3 копейки|медь|1830-е–1855|Даты и гурт;2 копейки|медь|1830-е–1855|Орёл;Копейка|медь|1830-е–1855|Двор;Деньга и полушка|медь|1820-е–1830-е|Ранние типы;3, 6 и 12 рублей|платина|1828–1845|Платиновые номиналы;3 рубля|золото|1830-е–1855|Штемпели'],
+['александр-ii','Александр II','1855–1881','Рубль|серебро|1859–1881|Портрет, минцмейстер, двор и гурт;50 копеек|серебро|1855–1881|Портрет и орёл;25 копеек|серебро|1855–1881|Штемпели;20 копеек|серебро|1855–1881|Дата и гурт;15 копеек|серебро|1855–1881|Орёл;10 копеек|серебро|1855–1881|Инициалы;5 копеек|серебро|1855–1881|Гурт;5 копеек|медь|1867–1881|Новый тип;3 копейки|медь|1867–1881|Двор;2 копейки|медь|1867–1881|Орёл;Копейка|медь|1867–1881|Буквы двора;5 рублей|золото|1870-е–1881|Даты'],
+['александр-iii','Александр III','1881–1894','Рубль|серебро|1883–1894|Портрет, двор, инициалы и гурт;50 копеек|серебро|1881–1894|Портрет и орёл;25 копеек|серебро|1881–1894|Штемпели;20 копеек|серебро|1881–1894|Даты;15 копеек|серебро|1881–1894|Орёл;10 копеек|серебро|1881–1894|Двор и гурт;5 копеек|медь|1881–1894|Буквы двора;3 копейки|медь|1881–1894|Инициалы;2 копейки|медь|1881–1894|Орёл;Копейка|медь|1881–1894|Штемпели;5 рублей|золото|1880-е–1894|Золотые выпуски'],
+['николай-ii','Николай II','1894–1917','Рубль|серебро|1895–1917|Портрет, двор, инициалы, гурт;50 копеек|серебро|1895–1915|Портрет и гурт;25 копеек|серебро|1895–1900|Штемпели;20 копеек|серебро|1895–1917|Дата и двор;15 копеек|серебро|1895–1917|Орёл;10 копеек|серебро|1895–1917|Двор;5 копеек|серебро|1897–1915|Дата и гурт;10 рублей|золото|1898–1911|Портрет;7 рублей 50 копеек|золото|1897|Золотой выпуск реформы;5 рублей|золото|1897–1911|Портрет и гурт;15 рублей|золото|1897|Штемпели;5 копеек|медь|1895–1916|Орёл и двор;3 копейки|медь|1895–1916|Дата;2 копейки|медь|1895–1916|Орёл;Копейка|медь|1895–1916|Двор;Полкопейки|медь|1895–1916|Дата;Четверть копейки|медь|1895–1900|Малый номинал']
+];
+const annaVars=[['272','Узорчатый','Лавровая ветвь из 9 листьев'],['273','Узорчатый','Лавровая ветвь из 11 листьев'],['274','Узорчатый','Лавровая ветвь из 13 листьев'],['275 (R)','Узорчатый','Розетка из 4 лепестков'],['276','Узорчатый','Над годом одна черта'],['277 (R)','Узорчатый','Над годом нет черты'],['278','Простой','Лавровая ветвь из 7 листьев'],['279','Простой','Лавровая ветвь из 9 листьев, вариант 1'],['280','Простой','Лавровая ветвь из 9 листьев, вариант 2'],['281','Простой','Лавровая ветвь из 11 листьев'],['282','Простой','Лавровая ветвь из 13 листьев'],['283','Простой','Короны без крестов'],['284 (R1)','Простой','Розетка из 4 лепестков'],['285 (R)','Простой','Над годом одна черта'],['286 (R1)','Простой','Над годом нет черты']];
 const coinList=document.getElementById('coinList'),coinSearch=document.getElementById('coinSearch'),coinPeriod=document.getElementById('coinPeriod');
 function renderCoins(){
- const q=coinSearch.value.trim().toLowerCase(),p=coinPeriod.value;
- const found=coins.filter(c=>(!p||c.rulerKey===p)&&(c.title+' '+c.ruler+' '+c.year+' '+c.bitkin+' '+c.feature+' '+c.cross+' '+c.metal+' '+c.mint).toLowerCase().includes(q));
+ const q=coinSearch.value.trim().toLowerCase(),selected=coinPeriod.value;
+ const chosen=rulers.filter(r=>(!selected||r[0]===selected)&&(!q||(r[1]+' '+r[2]+' '+r[3]).toLowerCase().includes(q)));
  coinList.replaceChildren();
- document.getElementById('coinCount').textContent='Разновидностей в разделе: '+found.length+' из '+coins.length;
- if(!found.length){coinList.textContent='По этому запросу пока нет подтверждённых карточек.';return;}
- const heading=document.createElement('h3');heading.textContent='Анна Иоанновна · деньга · 1731 год';heading.style.gridColumn='1 / -1';coinList.append(heading);
- const intro=document.createElement('p');intro.className='small';intro.style.gridColumn='1 / -1';intro.textContent='Медь · Красный монетный двор · около 8,19 г · диаметр около 25,5 мм · сетчатый гурт. Каталожные номера и признаки приведены по опубликованным нумизматическим каталогам.';coinList.append(intro);
- found.forEach(c=>{
-  const el=document.createElement('article');el.className='coin';el.style.minWidth='0';
-  const pics=document.createElement('div');pics.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px';
-  [[c.front,'Аверс'],[c.back,'Реверс']].forEach(([src,label])=>{const box=document.createElement('div');const img=document.createElement('img');img.src=src;img.alt=label+' деньги 1731 года';img.loading='lazy';img.style.cssText='width:100%;aspect-ratio:1.55;object-fit:contain;background:#e8e1d3;border-radius:8px';img.onerror=()=>{box.textContent='Фото '+label.toLowerCase()+' не загрузилось';box.className='small';};box.append(img);const cap=document.createElement('div');cap.className='small';cap.textContent=label;box.append(cap);pics.append(box);});
-  const h=document.createElement('h3');h.textContent='Деньга 1731 · Биткин '+c.bitkin;
-  const meta=document.createElement('p');meta.textContent='Анна Иоанновна · '+c.cross.toLowerCase()+' крест державы';
-  const detail=document.createElement('p');detail.textContent='Признак разновидности: '+c.feature+'.';
-  const facts=document.createElement('p');facts.className='small';facts.textContent='Медь · '+c.mint+' · '+c.weight+' · Ø '+c.diameter+' · гурт: '+c.edge+'.';
-  const price=document.createElement('p');price.className='small';price.textContent='Цена VF: '+c.vf+'.';
-  const note=document.createElement('p');note.className='small';note.textContent=c.photoNote;
-  const tag=document.createElement('span');tag.className='tag';tag.textContent='Редкость: '+c.rarity;
-  el.append(pics,h,meta,detail,facts,price,note,tag);coinList.append(el);
+ const total=chosen.reduce((n,r)=>n+r[3].split(';').length,0);
+ document.getElementById('coinCount').textContent='Правителей: '+chosen.length+' из 14 · серий монет: '+total+' · подробных разновидностей: 15';
+ if(!chosen.length){coinList.textContent='По этому запросу ничего не найдено.';return;}
+ chosen.forEach(r=>{
+  const section=document.createElement('section');section.className='tile';section.style.cssText='grid-column:1/-1;padding:16px;margin-bottom:12px';
+  const h=document.createElement('h3');h.textContent=r[1]+' · '+r[2];
+  const intro=document.createElement('p');intro.textContent='Основные монетные серии периода. Разновидности обычно определяются по году, монетному двору, инициалам минцмейстера, типу портрета или герба, штемпелю и гурту.';
+  section.append(h,intro);
+  const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px;margin-top:12px';
+  r[3].split(';').forEach(raw=>{const [title,metal,years,variants]=raw.split('|');const card=document.createElement('article');card.className='coin';const ch=document.createElement('h3');ch.textContent=title;const meta=document.createElement('p');meta.textContent=metal+' · '+years;const desc=document.createElement('p');desc.textContent='Разновидности: '+variants+'.';const tag=document.createElement('span');tag.className='tag';tag.textContent='Монетная серия';card.append(ch,meta,desc,tag);grid.append(card);});
+  section.append(grid);
+  if(r[0]==='анна'){const sub=document.createElement('div');sub.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid #765c38';const sh=document.createElement('h3');sh.textContent='Деньга 1731 года · 15 позиций Биткина №272–286';const sp=document.createElement('p');sp.className='small';sp.textContent='Каталожные признаки служат ориентиром; для точной атрибуции сравнивай монету с иллюстрациями профильного каталога.';const vg=document.createElement('div');vg.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px';annaVars.forEach(v=>{const c=document.createElement('article');c.className='coin';const bh=document.createElement('b');bh.textContent='Биткин №'+v[0];const p=document.createElement('p');p.textContent=v[1]+' крест державы · '+v[2];c.append(bh,p);vg.append(c);});sub.append(sh,sp,vg);section.append(sub);}
+  coinList.append(section);
  });
+ const sources=document.createElement('div');sources.className='tile';sources.style.cssText='grid-column:1/-1;margin-top:8px';sources.innerHTML='<b>Внешние каталоги для проверки штемпельных разновидностей</b><p><a href="https://pop.m-dv.ru/en/catalog/" target="_blank" rel="noopener noreferrer">Каталог монет России 1700–1917 · M-DV</a></p><p><a href="https://en.numista.com/catalogue/russia-empire-21.html" target="_blank" rel="noopener noreferrer">Numista · Российская империя</a></p><p><a href="https://updown.ru/en/catalog/coins_imperial/" target="_blank" rel="noopener noreferrer">UPDOWN · каталог царских монет</a></p><p class="small">Это справочник основных монетных серий, а не исчерпывающий реестр всех штемпелей. Точные номера каталогов, тиражи, цены и редкости не выдумываются: их нужно сверять с первичными каталогами и аукционными проходами.</p>';coinList.append(sources);
 }
-coinSearch.addEventListener('input',renderCoins);coinPeriod.addEventListener('change',renderCoins);renderCoins();
+coinSearch.addEventListener('input',renderCoins);coinPeriod.addEventListener('change',renderCoins);renderCoins();;
 
 let mapInstance=null, historicLoaded=false, activeHistoricMap=null;
 const data=[];
