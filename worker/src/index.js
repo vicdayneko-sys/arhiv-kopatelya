@@ -1,8 +1,8 @@
 export default {
  async fetch(request, env) {
   const origin=request.headers.get("Origin")||"";
-  const allowed=(env.ALLOWED_ORIGIN||"https://vicdayneko-sys.github.io").split(",").map(x=>x.trim());
-  const cors={"Access-Control-Allow-Origin":allowed.includes(origin)?origin:allowed[0],"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"};
+  const allowed=[...new Set(["https://vicdayneko-sys.github.io",...(env.ALLOWED_ORIGIN||"").split(",").map(x=>x.trim().replace(/\\/+$/,"")).filter(Boolean)])];
+  const cors={"Access-Control-Allow-Origin":allowed.includes(origin)?origin:allowed[0],"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Max-Age":"86400","Vary":"Origin"};
   if(request.method==="OPTIONS")return new Response(null,{headers:cors});
   const url=new URL(request.url);
   if(url.pathname!=="/api/research"||request.method!=="POST")return json({error:"Not found"},404,cors);
@@ -57,9 +57,9 @@ export default {
     "Найденные открытые записи (используй только их как фактическую основу):",
     JSON.stringify(sources.slice(0,24))
    ].join("\n\n");
-   const result=await env.AI.run("@cf/meta/llama-3.1-8b-instruct",{messages:[{role:"system",content:"Ты аккуратный исследователь исторических источников. Не галлюцинируй факты и всегда обозначай ограничения источников."},{role:"user",content:prompt}],max_tokens:1300,temperature:0.2});
+   const result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{messages:[{role:"system",content:"Ты аккуратный исследователь исторических источников. Не галлюцинируй факты и всегда обозначай ограничения источников."},{role:"user",content:prompt}],max_tokens:1300,temperature:0.2});
    const analysis=result?.response||result?.choices?.[0]?.message?.content||"Модель не вернула анализ.";
-   return json({model:"Llama 3.1 · Workers AI",analysis,sources:sources.slice(0,24),searched:{internetArchive:true,googleBooks:true,openHistoricalMap:true,openStreetMap:true}},200,cors);
+   return json({model:"Gemma 4 · Workers AI",analysis,sources:sources.slice(0,24),searched:{internetArchive:true,googleBooks:true,openHistoricalMap:true,openStreetMap:true}},200,cors);
   }catch(e){return json({error:"Ошибка обработки запроса: "+String(e.message||e).slice(0,180)},500,cors);}
  }
 };
