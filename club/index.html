@@ -183,8 +183,10 @@ button,[role=button]{-webkit-appearance:none}
 </div>
 </section>
 <section class="section" id="catalog">
-<div class="panel"><div class="row"><div><h2>Каталог монет</h2><p class="sub">Стартовые справочные карточки. Цены не указаны: стоимость зависит от разновидности, сохранности и рынка.</p></div><input class="search" id="coinSearch" placeholder="Поиск: номинал, год, правитель…"></div>
-<div class="row" style="margin-bottom:14px"><select id="coinPeriod" style="max-width:260px"><option value="">Все периоды</option><option value="империя">Российская империя</option><option value="ссср">СССР</option><option value="удельная">Удельные княжества</option></select><span class="small" id="coinCount"></span></div>
+<div class="panel">
+<div class="row"><div><h2>Каталог монет Российской империи</h2><p class="sub">1700–1917 · структура: правитель → номинал → год → разновидность. В карточках указываются только проверенные характеристики; неизвестные данные не выдумываются.</p></div><input class="search" id="coinSearch" placeholder="Поиск: правитель, номинал, год, Биткин, признак…"></div>
+<div class="row" style="margin:12px 0"><select id="coinPeriod" style="max-width:260px"><option value="">Все правители</option><option value="петр-i">Пётр I</option><option value="екатерина-i">Екатерина I</option><option value="петр-ii">Пётр II</option><option value="анна">Анна Иоанновна</option><option value="иван-vi">Иван VI</option><option value="елизавета">Елизавета Петровна</option><option value="петр-iii">Пётр III</option><option value="екатерина-ii">Екатерина II</option><option value="павел-i">Павел I</option><option value="александр-i">Александр I</option><option value="николай-i">Николай I</option><option value="александр-ii">Александр II</option><option value="александр-iii">Александр III</option><option value="николай-ii">Николай II</option></select><span class="small" id="coinCount"></span></div>
+<div class="tile" style="margin-bottom:14px"><b>Раздел каталога</b><p class="small">Сейчас восстановлен подробный блок по деньге Анны Иоанновны 1731 года. В нём 15 каталожных разновидностей: 6 с узорчатым крестом державы и 9 с простым. Остальные годы и правители будут добавляться отдельными проверенными записями, а не пустыми шаблонами.</p></div>
 <div class="grid" id="coinList"></div>
 </div>
 </section>
@@ -301,15 +303,51 @@ document.getElementById('resetMapAnalysis').addEventListener('click',()=>{
  document.getElementById('aiResults').textContent='Отметь признаки и запусти анализ.';
 });
 
-const coins=[
-{title:'5 копеек',period:'Российская империя',group:'империя',years:'XIX–XX века',detail:'Медная монета. Для точной атрибуции важны год, монетный двор, штемпельные особенности и сохранность.'},
-{title:'Гривенник (10 копеек)',period:'Российская империя',group:'империя',years:'XVIII–XX века',detail:'Серебряный номинал. Разновидность определяется по дате, портрету или вензелю и деталям оформления.'},
-{title:'Удельная чешуя',period:'Удельные княжества',group:'удельная',years:'XIV–XV века',detail:'Небольшие серебряные монеты неправильной формы. Атрибуция требует чтения легенды и анализа изображения.'},
-{title:'3 копейки',period:'СССР',group:'ссср',years:'1924–1991',detail:'Медная, позднее алюминиевая бронза. Проверяй год, гурт и разновидность штемпеля.'},
-{title:'5 копеек',period:'СССР',group:'ссср',years:'1924–1991',detail:'Медная или алюминиевая бронза в зависимости от периода. Состояние заметно влияет на оценку.'}
-];
+const coinPhotoFront='https://commons.wikimedia.org/wiki/Special:FilePath/Монета_денга_Российская_империя_1731_front.jpg';
+const coinPhotoBack='https://commons.wikimedia.org/wiki/Special:FilePath/Монета_денга_Российская_империя_1731_back.jpg';
+const annaDenga1731=[
+{bitkin:'272',cross:'Узорчатый',feature:'Лавровая ветвь из 9 листьев',rarity:'обычная'},
+{bitkin:'273',cross:'Узорчатый',feature:'Лавровая ветвь из 11 листьев',rarity:'обычная'},
+{bitkin:'274',cross:'Узорчатый',feature:'Лавровая ветвь из 13 листьев',rarity:'обычная'},
+{bitkin:'275 (R)',cross:'Узорчатый',feature:'Розетка из 4 лепестков',rarity:'R'},
+{bitkin:'276',cross:'Узорчатый',feature:'Над годом одна черта',rarity:'обычная'},
+{bitkin:'277 (R)',cross:'Узорчатый',feature:'Над годом нет черты',rarity:'R'},
+{bitkin:'278',cross:'Простой',feature:'Лавровая ветвь из 7 листьев',rarity:'обычная'},
+{bitkin:'279',cross:'Простой',feature:'Лавровая ветвь из 9 листьев, вариант 1',rarity:'обычная'},
+{bitkin:'280',cross:'Простой',feature:'Лавровая ветвь из 9 листьев, вариант 2',rarity:'обычная'},
+{bitkin:'281',cross:'Простой',feature:'Лавровая ветвь из 11 листьев',rarity:'обычная'},
+{bitkin:'282',cross:'Простой',feature:'Лавровая ветвь из 13 листьев',rarity:'обычная'},
+{bitkin:'283',cross:'Простой',feature:'Короны без крестов',rarity:'обычная'},
+{bitkin:'284 (R1)',cross:'Простой',feature:'Розетка из 4 лепестков',rarity:'R1'},
+{bitkin:'285 (R)',cross:'Простой',feature:'Над годом одна черта',rarity:'R'},
+{bitkin:'286 (R1)',cross:'Простой',feature:'Над годом нет черты',rarity:'R1'}
+].map(v=>({ruler:'Анна Иоанновна',rulerKey:'анна',title:'Деньга',year:'1731',period:'Российская империя',group:'анна',bitkin:v.bitkin,cross:v.cross,feature:v.feature,rarity:v.rarity,metal:'Медь',mint:'Красный монетный двор (Москва)',weight:'около 8,19 г',diameter:'около 25,5 мм',thickness:'Нет надёжных данных',edge:'Сетчатый',mintage:'Не установлен',vf:'Требует подтверждения по проходам именно этой разновидности',front:coinPhotoFront,back:coinPhotoBack,photoNote:'Типовые фотографии деньги 1731 года из коллекции Музея денег Национального банка Беларуси. Это не снимок конкретного штемпельного варианта.'}));
+const coinRulers=[
+{key:'петр-i',name:'Пётр I',years:'1682–1725'},{key:'екатерина-i',name:'Екатерина I',years:'1725–1727'},{key:'петр-ii',name:'Пётр II',years:'1727–1730'},{key:'анна',name:'Анна Иоанновна',years:'1730–1740'},{key:'иван-vi',name:'Иван VI',years:'1740–1741'},{key:'елизавета',name:'Елизавета Петровна',years:'1741–1761'},{key:'петр-iii',name:'Пётр III',years:'1761–1762'},{key:'екатерина-ii',name:'Екатерина II',years:'1762–1796'},{key:'павел-i',name:'Павел I',years:'1796–1801'},{key:'александр-i',name:'Александр I',years:'1801–1825'},{key:'николай-i',name:'Николай I',years:'1825–1855'},{key:'александр-ii',name:'Александр II',years:'1855–1881'},{key:'александр-iii',name:'Александр III',years:'1881–1894'},{key:'николай-ii',name:'Николай II',years:'1894–1917'}];
+const coins=annaDenga1731;
 const coinList=document.getElementById('coinList'),coinSearch=document.getElementById('coinSearch'),coinPeriod=document.getElementById('coinPeriod');
-function renderCoins(){const q=coinSearch.value.trim().toLowerCase(),p=coinPeriod.value;const found=coins.filter(c=>(!p||c.group===p)&&(c.title+' '+c.period+' '+c.years+' '+c.detail).toLowerCase().includes(q));coinList.replaceChildren();document.getElementById('coinCount').textContent='Карточек: '+found.length;if(!found.length){coinList.textContent='Ничего не найдено.';return;}found.forEach(c=>{const el=document.createElement('article');el.className='coin';const h=document.createElement('h3');h.textContent=c.title;const meta=document.createElement('p');meta.textContent=c.period+' · '+c.years;const d=document.createElement('p');d.textContent=c.detail;const tag=document.createElement('span');tag.className='tag';tag.textContent='Справочная карточка';el.append(h,meta,d,tag);coinList.append(el);});}
+function renderCoins(){
+ const q=coinSearch.value.trim().toLowerCase(),p=coinPeriod.value;
+ const found=coins.filter(c=>(!p||c.rulerKey===p)&&(c.title+' '+c.ruler+' '+c.year+' '+c.bitkin+' '+c.feature+' '+c.cross+' '+c.metal+' '+c.mint).toLowerCase().includes(q));
+ coinList.replaceChildren();
+ document.getElementById('coinCount').textContent='Разновидностей в разделе: '+found.length+' из '+coins.length;
+ if(!found.length){coinList.textContent='По этому запросу пока нет подтверждённых карточек.';return;}
+ const heading=document.createElement('h3');heading.textContent='Анна Иоанновна · деньга · 1731 год';heading.style.gridColumn='1 / -1';coinList.append(heading);
+ const intro=document.createElement('p');intro.className='small';intro.style.gridColumn='1 / -1';intro.textContent='Медь · Красный монетный двор · около 8,19 г · диаметр около 25,5 мм · сетчатый гурт. Каталожные номера и признаки приведены по опубликованным нумизматическим каталогам.';coinList.append(intro);
+ found.forEach(c=>{
+  const el=document.createElement('article');el.className='coin';el.style.minWidth='0';
+  const pics=document.createElement('div');pics.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px';
+  [[c.front,'Аверс'],[c.back,'Реверс']].forEach(([src,label])=>{const box=document.createElement('div');const img=document.createElement('img');img.src=src;img.alt=label+' деньги 1731 года';img.loading='lazy';img.style.cssText='width:100%;aspect-ratio:1.55;object-fit:contain;background:#e8e1d3;border-radius:8px';img.onerror=()=>{box.textContent='Фото '+label.toLowerCase()+' не загрузилось';box.className='small';};box.append(img);const cap=document.createElement('div');cap.className='small';cap.textContent=label;box.append(cap);pics.append(box);});
+  const h=document.createElement('h3');h.textContent='Деньга 1731 · Биткин '+c.bitkin;
+  const meta=document.createElement('p');meta.textContent='Анна Иоанновна · '+c.cross.toLowerCase()+' крест державы';
+  const detail=document.createElement('p');detail.textContent='Признак разновидности: '+c.feature+'.';
+  const facts=document.createElement('p');facts.className='small';facts.textContent='Медь · '+c.mint+' · '+c.weight+' · Ø '+c.diameter+' · гурт: '+c.edge+'.';
+  const price=document.createElement('p');price.className='small';price.textContent='Цена VF: '+c.vf+'.';
+  const note=document.createElement('p');note.className='small';note.textContent=c.photoNote;
+  const tag=document.createElement('span');tag.className='tag';tag.textContent='Редкость: '+c.rarity;
+  el.append(pics,h,meta,detail,facts,price,note,tag);coinList.append(el);
+ });
+}
 coinSearch.addEventListener('input',renderCoins);coinPeriod.addEventListener('change',renderCoins);renderCoins();
 
 let mapInstance=null, historicLoaded=false, activeHistoricMap=null;
