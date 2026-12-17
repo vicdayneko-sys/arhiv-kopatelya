@@ -1,5 +1,5 @@
 {
-  "name": "Архив Копателя — закрытый клуб",
+  "name": "Архив Копателя",
   "short_name": "Архив Копателя",
   "lang": "ru",
   "start_url": "./",
@@ -8,6 +8,12 @@
   "background_color": "#17130f",
   "theme_color": "#17130f",
   "icons": [
-    { "src": "../icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
-  ]
+    {
+      "src": "../icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "description": "Исторические карты, ИИ-анализ, каталог монет и журнал находок."
 }
