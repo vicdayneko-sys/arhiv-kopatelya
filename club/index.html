@@ -116,8 +116,9 @@ main{padding:30px 0 60px}.hero{padding:27px 30px;border:1px solid var(--line);bo
 <label class="tile"><input type="checkbox" class="ai-clue" value="relief" style="width:auto"> На местности заметны террасы / изменения рельефа</label>
 </div></div>
 <div class="field"><label for="aiNotes">Дополнительные наблюдения</label><textarea id="aiNotes" maxlength="1000" placeholder="Что именно видно, на каких листах и годах…"></textarea></div>
-<div class="row"><button id="runMapAnalysis" type="button">Проанализировать признаки</button><button id="resetMapAnalysis" type="button" class="secondary">Сбросить</button></div>
-<div id="aiResults" class="empty" aria-live="polite">Отметь признаки и запусти анализ. Помощник объяснит, какие версии стоит проверить по историческим источникам.</div>
+<div class="row"><button id="runArchiveResearch" type="button">Запустить ИИ-поиск по архивным каталогам</button><button id="runMapAnalysis" type="button" class="secondary">Оценить отмеченные признаки</button><button id="resetMapAnalysis" type="button" class="secondary">Сбросить</button></div>
+<div id="archiveResearchResults" class="empty" aria-live="polite">ИИ-поиск подключается отдельно. После настройки сервера здесь появятся найденные исторические издания и анализ.</div>
+<div id="aiResults" class="empty" aria-live="polite">Отметь признаки и запусти предварительную оценку. Она не является машинным обучением.</div>
 </div>
 </section>
 <section class="section" id="catalog">
@@ -178,6 +179,31 @@ function renderArchiveSources(){
 document.getElementById('aiRegion').addEventListener('change',renderArchiveSources);
 renderArchiveSources();
 
+
+
+// Настоящий ИИ-поиск выполняется на защищённом Cloudflare Worker.
+// URL сервера задаётся в club/ai-config.js после развёртывания.
+async function runArchiveResearch(){
+ const button=document.getElementById('runArchiveResearch');
+ const out=document.getElementById('archiveResearchResults');
+ const area=document.getElementById('aiArea').value.trim();
+ if(!area){out.innerHTML='<p class="empty">Сначала укажи название деревни, района или исторического уезда.</p>';return;}
+ const endpoint=window.ARCHIV_AI_ENDPOINT||'';
+ if(!endpoint){out.innerHTML='<div class="tile"><b>ИИ-сервер ещё не подключён</b><p>Интерфейс готов, но GitHub Pages не может безопасно хранить ключ модели. Нужен отдельный защищённый сервер. Код сервера и инструкция уже добавлены в проект.</p><p class="small">Пока доступна только предварительная оценка отмеченных признаков. Она не ищет документы в архивах.</p></div>';return;}
+ const clues=[...document.querySelectorAll('.ai-clue:checked')].map(x=>x.value);
+ const payload={region:document.getElementById('aiRegion').value,area,period:document.getElementById('aiPeriod').value,notes:document.getElementById('aiNotes').value.trim(),clues};
+ button.disabled=true;button.textContent='Идёт поиск по каталогам…';
+ out.innerHTML='<p class="small">Ищу оцифрованные исторические издания и справочники. Затем модель сопоставит найденные записи. Это может занять до минуты.</p>';
+ try{
+  const response=await fetch(endpoint.replace(/\/$/,'')+'/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Ошибка сервера '+response.status);
+  const hits=(data.sources||[]).map(s=>'<div class="tile" style="margin:10px 0"><b>'+esc(s.title||'Без названия')+'</b><p class="small">'+esc(s.description||'')+'</p><p class="small">Источник: '+esc(s.provider||'')+' · '+esc(s.date||'Дата не указана')+'</p>'+(s.url?'<a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">Открыть запись источника</a>':'')+'</div>').join('');
+  out.innerHTML='<div class="tile"><span class="tag">Ответ ИИ · '+esc(data.model||'модель')+'</span><h3>Результат исследования</h3><div style="white-space:pre-wrap">'+esc(data.analysis||'Модель не вернула текстовый анализ.')+'</div></div><h3>Найденные источники ('+(data.sources||[]).length+')</h3>'+(hits||'<p class="small">По заданному запросу в подключённых открытых каталогах совпадений не найдено.</p>')+'<p class="small">Автоматический поиск охватывает только доступные открытые каталоги. Это не полный поиск по внутренним архивным базам и не подтверждение существования поселения.</p>';
+ }catch(error){out.innerHTML='<div class="tile"><b>Не удалось выполнить ИИ-поиск</b><p>'+esc(error.message)+'</p><p class="small">Проверь адрес Worker и его доступность.</p></div>';}
+ finally{button.disabled=false;button.textContent='Запустить ИИ-поиск по архивным каталогам';}
+}
+document.getElementById('runArchiveResearch').addEventListener('click',runArchiveResearch);
 
 // Первый этап анализа: прозрачная эвристическая оценка, не машинное обучение.
 const aiWeights={road:1,water:1,field:1,yard:3,mill:3,church:2,multi:3,relief:2};
