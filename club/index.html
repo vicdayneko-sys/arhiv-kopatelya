@@ -96,10 +96,14 @@ main{padding:30px 0 60px}.hero{padding:27px 30px;border:1px solid var(--line);bo
 <h2>ИИ-анализ исторических карт</h2>
 <p class="sub">Помощник ищет сочетания признаков, которые могут указывать на исчезнувшие хутора, дворы, мельницы и старые дороги. Сейчас это первая объяснимая версия анализа по отмеченным тобой признакам, а не обученная нейросеть.</p>
 <div class="notice">Результаты — исследовательские гипотезы, а не подтверждение археологического объекта. Не проводи поиск на охраняемых территориях, памятниках археологии и участках без разрешения владельца. Если есть признаки культурного слоя или древнего поселения, передай сведения специалистам.</div>
+<div class="notice"><b>Новый охват исследования:</b> Тверская область, Московская область, Ростовская область, Владивосток и ближайшие районы Приморского края. Сначала помощник будет искать по каталогам и справочникам, затем сопоставлять найденные названия и даты. Доступность полных сканов зависит от правил каждого архива.</div>
 <div class="grid">
-<div class="field"><label for="aiArea">Название района / участка</label><input id="aiArea" maxlength="120" placeholder="Например, окрестности старой деревни"></div>
+<div class="field"><label for="aiRegion">Регион поиска</label><select id="aiRegion"><option value="tver">Тверская область</option><option value="moscow">Московская область и историческая Московская губерния</option><option value="rostov">Ростовская область и историческая Область Войска Донского</option><option value="vladivostok">Владивосток и окрестности Приморского края</option></select></div>
+<div class="field"><label for="aiArea">Название деревни / района / участка</label><input id="aiArea" maxlength="120" placeholder="Например, Кашинский уезд или старое название деревни"></div>
 <div class="field"><label for="aiPeriod">Период карты</label><select id="aiPeriod"><option value="unknown">Неизвестен</option><option value="18">XVIII век</option><option value="19">XIX век</option><option value="20">Начало XX века</option><option value="multi">Несколько периодов</option></select></div>
 </div>
+<div class="field"><button id="aiArchiveSearch" type="button">Искать по архивным источникам</button><p class="small">Откроются поисковые запросы по выбранным архивным каталогам и справочникам. Это проверка источников, а не автоматическое чтение всех архивных дел.</p></div>
+<div id="aiArchiveSources" class="tile" aria-live="polite"><b>Источники по выбранному региону</b><p class="small">Выбери регион. Здесь появятся архивные порталы и справочники, по которым будет выполняться поиск.</p></div>
 <div class="field"><label>Какие признаки ты заметил на карте? Отметь только реально видимые.</label>
 <div class="grid">
 <label class="tile"><input type="checkbox" class="ai-clue" value="road" style="width:auto"> Старая дорога или развилка</label>
@@ -144,6 +148,44 @@ document.addEventListener('click',event=>{
   if(!button)return;
   event.preventDefault();
   openTab(button.dataset.tab||button.dataset.go);
+});
+
+// Региональные источники: проверенные архивные порталы и исторические справочники.
+const archiveRegions={
+ tver:{label:'Тверская область',sources:[
+  {name:'ГИС «Архивы Тверской области»',url:'https://archives.tverreg.ru/',domain:'archives.tverreg.ru',note:'Государственный архив: справочники административно-территориального деления, путеводители и архивные описи.'},
+  {name:'Цифровые ресурсы архивов Тверской области',url:'https://cbs.tverlib.ru/sites/default/files/2024-12/Цифровые%20ресурсы%20архивов%20Тв.%20обл_0.pdf',domain:'cbs.tverlib.ru',note:'Обзор цифровых архивных ресурсов и справочников.'}
+ ]},
+ moscow:{label:'Московская область',sources:[
+  {name:'Архивы Московской области',url:'https://mits.mosreg.ru/',domain:'mits.mosreg.ru',note:'Региональная архивная система и электронные архивные ресурсы.'},
+  {name:'Исторические источники Московского края',url:'https://www.moskraeved.ru/pages/istochniki.html',domain:'moskraeved.ru',note:'Подборка опубликованных списков населённых мест, памятных книжек и справочников Московской губернии.'},
+  {name:'Российская государственная библиотека',url:'https://search.rsl.ru/',domain:'search.rsl.ru',note:'Каталог печатных исторических справочников и административных изданий.'}
+ ]},
+ rostov:{label:'Ростовская область',sources:[
+  {name:'Донские архивы — виртуальный архив Ростовской области',url:'https://donarch.ru/',domain:'donarch.ru',note:'Виртуальный архив, описи и справочники по административно-территориальным изменениям.'},
+  {name:'Справочники Донских архивов',url:'https://donarch.ru/library/spravochniki/',domain:'donarch.ru',note:'В том числе справочники о переименованиях населённых пунктов и административном делении.'}
+ ]},
+ vladivostok:{label:'Владивосток и Приморский край',sources:[
+  {name:'Государственный архив Приморского края',url:'https://arhiv-25.ru/',domain:'arhiv-25.ru',note:'Издания архива, включая справочник административно-территориального деления Приморья за 1856–1980 годы.'},
+  {name:'Справочники Государственного архива Приморского края',url:'https://arhiv-25.ru/references/catalogue/',domain:'arhiv-25.ru',note:'Каталог архивных справочников.'},
+  {name:'Российский государственный исторический архив Дальнего Востока',url:'https://rgiadv.ru/',domain:'rgiadv.ru',note:'Документы учреждений Дальнего Востока, в том числе Приморья.'}
+ ]}
+};
+function renderArchiveSources(){
+ const key=document.getElementById('aiRegion').value,region=archiveRegions[key],host=document.getElementById('aiArchiveSources');
+ host.innerHTML='<b>'+esc(region.label)+'</b>'+region.sources.map(s=>'<p><a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.name)+'</a><br><span class="small">'+esc(s.note)+'</span></p>').join('');
+}
+document.getElementById('aiRegion').addEventListener('change',renderArchiveSources);
+renderArchiveSources();
+document.getElementById('aiArchiveSearch').addEventListener('click',()=>{
+ const key=document.getElementById('aiRegion').value,region=archiveRegions[key],term=document.getElementById('aiArea').value.trim();
+ const queries=region.sources.map(s=>{
+  const q=(term?'"'+term+'" ':'')+'(деревня OR село OR хутор OR населённый пункт) '+region.label;
+  return 'https://www.google.com/search?q='+encodeURIComponent('site:'+s.domain+' '+q);
+ });
+ queries.forEach(url=>window.open(url,'_blank','noopener'));
+ const out=document.getElementById('aiArchiveSources');
+ out.insertAdjacentHTML('beforeend','<p class="small">Открыто поисковых запросов: '+queries.length+'. Проверь даты и контекст каждого упоминания: совпадение названия ещё не доказывает, что речь об одной и той же деревне.</p>');
 });
 
 // Первый этап анализа: прозрачная эвристическая оценка, не машинное обучение.
