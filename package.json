@@ -21,7 +21,8 @@
     },
     "files": [
       "main.js",
-      "index.html",
+      "club/**/*",
+      "icon.svg",
       "package.json"
     ],
     "win": {
