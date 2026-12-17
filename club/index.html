@@ -116,7 +116,7 @@ main{padding:30px 0 60px}.hero{padding:27px 30px;border:1px solid var(--line);bo
 <label class="tile"><input type="checkbox" class="ai-clue" value="relief" style="width:auto"> На местности заметны террасы / изменения рельефа</label>
 </div></div>
 <div class="field"><label for="aiNotes">Дополнительные наблюдения</label><textarea id="aiNotes" maxlength="1000" placeholder="Что именно видно, на каких листах и годах…"></textarea></div>
-<div class="row"><button id="runArchiveResearch" type="button">Запустить ИИ-поиск по архивным каталогам</button><button id="runMapAnalysis" type="button" class="secondary">Оценить отмеченные признаки</button><button id="resetMapAnalysis" type="button" class="secondary">Сбросить</button></div>
+<div class="row"><button id="runArchiveResearch" type="button">Запустить ИИ-поиск по открытым каталогам</button><button id="runMapAnalysis" type="button" class="secondary">Оценить отмеченные признаки</button><button id="resetMapAnalysis" type="button" class="secondary">Сбросить</button></div>
 <div id="archiveResearchResults" class="empty" aria-live="polite">ИИ-поиск подключается отдельно. После настройки сервера здесь появятся найденные исторические издания и анализ.</div>
 <div id="aiResults" class="empty" aria-live="polite">Отметь признаки и запусти предварительную оценку. Она не является машинным обучением.</div>
 </div>
@@ -140,6 +140,7 @@ main{padding:30px 0 60px}.hero{padding:27px 30px;border:1px solid var(--line);bo
 </main>
 <footer><div class="shell">© 2026 Архив Копателя · <a href="../">Публичный сайт приложения</a></div></footer>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script src="./ai-config.js"></script>
 <script>
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const tabs=[...document.querySelectorAll('[data-tab]')];
