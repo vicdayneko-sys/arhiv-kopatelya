@@ -7,6 +7,8 @@ export default {
   const url=new URL(request.url);
   if(url.pathname!=="/api/research"||request.method!=="POST")return json({error:"Not found"},404,cors);
   try{
+   const length=Number(request.headers.get("Content-Length")||0);
+   if(length>7000)return json({error:"Запрос слишком большой."},413,cors);
    const body=await request.json();
    const regions={
     tver:{label:"Тверская область",queries:["Тверская губерния список населённых мест","Тверская губерния памятная книжка","Тверская губерния исторические деревни"]},
