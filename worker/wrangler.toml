@@ -1,0 +1,9 @@
+name = "arhiv-kopatelya-ai"
+main = "src/index.js"
+compatibility_date = "2026-12-17"
+
+[ai]
+binding = "AI"
+
+[vars]
+ALLOWED_ORIGIN = "https://vicdayneko-sys.github.io"
