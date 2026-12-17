@@ -3,69 +3,82 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#211b18">
-<meta name="description" content="Архив Копателя — настольное приложение для любителей истории, поиска и нумизматики. Скачайте приложение для Windows и Android.">
-<meta name="application-name" content="Архив Копателя">
+<meta name="theme-color" content="#11130f">
+<meta name="description" content="Архив Копателя — инструменты для изучения исторических карт, архивных мест, монет и собственных находок. Честно о возможностях и ограничениях.">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
-<title>Архив Копателя — скачать приложение для Windows и Android</title>
+<title>Архив Копателя — исследуй историю</title>
 <style>
-:root{color-scheme:dark;--bg:#171411;--panel:#241d18;--line:#55412e;--gold:#e2c078;--text:#f4eee4;--muted:#c0b3a0}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% 0%,#4a3424 0%,#211914 42%,#12100e 100%);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
-.wrap{width:min(1040px,calc(100% - 36px));margin:auto}
-header{padding:24px 0;border-bottom:1px solid #6b5135;background:#1c1713cc}
-.brand{display:flex;align-items:center;gap:13px}
-.logo{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f3d982,#a8752e);border:2px solid #f6e5a5;color:#392719;font-size:26px;font-weight:800}
-.brand strong{display:block;color:var(--gold);font:700 21px Georgia,serif;letter-spacing:.04em}
-.brand span{display:block;color:var(--muted);font-size:12px}
-.hero{text-align:center;padding:86px 0 64px}
-.eyebrow{color:var(--gold);text-transform:uppercase;letter-spacing:.18em;font-size:12px;font-weight:700}
-h1{font:700 clamp(38px,7vw,68px)/1.08 Georgia,serif;margin:16px auto;max-width:850px}
-.lead{max-width:690px;margin:0 auto;color:#d8cbb8;font-size:18px}
-.actions{display:flex;justify-content:center;gap:13px;flex-wrap:wrap;margin:32px 0 13px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:15px 24px;border-radius:12px;text-decoration:none;font-weight:750;transition:transform .15s,filter .15s}
-.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
-.primary{background:linear-gradient(135deg,#f0d58f,#c69a4d);color:#281d13;box-shadow:0 8px 28px #0005}
-.secondary{border:1px solid #80613c;color:#f0dfc2;background:#2c2119}
-.meta{color:#aa9d8b;font-size:12px}
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:20px 0 64px}
-.feature{background:linear-gradient(145deg,#2c231c,#211b16);border:1px solid var(--line);border-radius:16px;padding:23px}
-.symbol{font-size:25px;color:var(--gold)}
-.feature h2{font:700 19px Georgia,serif;margin:9px 0}
-.feature p{margin:0;color:var(--muted);font-size:14px}
-.download{margin:0 auto 70px;text-align:center;padding:34px 22px;border:1px solid #80613c;border-radius:20px;background:linear-gradient(135deg,#3b2b20,#241b15)}
-.download h2{font:700 30px Georgia,serif;margin:0 0 8px;color:var(--gold)}
-.download p{color:#d8cbb8;margin:0 auto 20px;max-width:600px}
-.warning{font-size:12px;color:#b9aa96;margin:16px auto 0;max-width:650px}
-footer{border-top:1px solid #493727;padding:22px 0 30px;color:#a99b89;font-size:12px;text-align:center}
-@media(max-width:700px){.hero{padding:62px 0 44px}.features{grid-template-columns:1fr;padding-bottom:42px}.feature{padding:19px}.btn{width:100%}.actions{max-width:380px;margin:28px auto 12px}.download{margin-bottom:45px}}
+:root{color-scheme:dark;--bg:#11130f;--panel:#1b2019;--panel2:#22291f;--line:#394332;--gold:#d8b879;--cream:#f1eadb;--muted:#b7b9a9;--green:#9eb58a;--red:#d69b83}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:86px}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#39412c 0,transparent 42%),var(--bg);color:var(--cream);font:16px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+header{position:sticky;top:0;z-index:10;background:#11130feF;border-bottom:1px solid #343d2d;backdrop-filter:blur(14px)}.bar{height:74px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;text-decoration:none}.mark{width:42px;height:42px;border:1px solid #9a8151;border-radius:13px;display:grid;place-items:center;color:var(--gold);font-size:25px;background:linear-gradient(145deg,#343b29,#171b15)}.brand b{display:block;letter-spacing:.11em;font-size:13px}.brand small{display:block;color:var(--muted);font-size:11px}.nav{display:flex;align-items:center;gap:22px}.nav a{text-decoration:none;color:#c4c8b8;font-size:13px}.nav a:hover{color:var(--gold)}.nav .nav-cta{padding:9px 14px;border:1px solid #746443;border-radius:9px;color:var(--gold)}.menu{display:none;background:none;border:1px solid var(--line);color:var(--cream);padding:8px 11px;border-radius:8px}
+.hero{padding:92px 0 74px;display:grid;grid-template-columns:1.15fr .85fr;gap:55px;align-items:center}.kicker{color:var(--gold);font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:800}.hero h1{font:500 clamp(43px,6.5vw,76px)/1.02 Georgia,serif;letter-spacing:-.035em;margin:19px 0}.hero h1 em{color:var(--gold);font-style:normal}.lead{max-width:640px;color:#c6c8b9;font-size:18px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:29px 0 15px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 19px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:750;transition:.18s}.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}.primary{background:var(--gold);color:#171910}.secondary{border:1px solid #59634b;color:var(--cream);background:#20261d}.fine{font-size:12px;color:#929987}.hero-art{min-height:360px;position:relative;border:1px solid #4a543e;border-radius:22px;overflow:hidden;background:linear-gradient(145deg,#303a2b,#171c16 65%);display:flex;align-items:center;justify-content:center}.hero-art:before,.hero-art:after{content:"";position:absolute;border:1px solid #82906b55;border-radius:50%;width:310px;height:310px}.hero-art:after{width:230px;height:230px}.compass{position:relative;z-index:1;width:170px;height:170px;border:1px solid #a48a56;border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:94px;text-shadow:0 0 35px #d8b87955}.art-label{position:absolute;bottom:23px;left:25px;color:#c1c6b5;font-size:11px;letter-spacing:.17em;text-transform:uppercase}
+.strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#171c15}.strip-in{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:18px 0}.strip-item{display:flex;gap:12px;align-items:center;color:#c5c8b8;font-size:13px}.strip-item b{color:var(--gold);font-size:18px}
+section.content{padding:78px 0}.section-head{max-width:700px;margin-bottom:29px}.section-head .kicker{margin-bottom:10px}.section-head h2{font:500 clamp(30px,4vw,46px)/1.1 Georgia,serif;margin:0 0 13px}.section-head p{margin:0;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{padding:23px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#20271e,#171c16)}.ico{font-size:23px;color:var(--gold)}.card h3{font:500 20px Georgia,serif;margin:12px 0 7px}.card p{color:var(--muted);font-size:14px;margin:0}.tag{display:inline-block;margin-top:14px;color:#c6b27f;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}.truth{padding:26px;border-radius:16px;border:1px solid var(--line);background:#1b2119}.truth h3{font:500 23px Georgia,serif;margin:0 0 17px}.truth ul{list-style:none;padding:0;margin:0}.truth li{padding:10px 0 10px 25px;border-top:1px solid #343d2e;position:relative;color:#c6c9bb;font-size:14px}.truth li:before{position:absolute;left:0;top:10px;font-weight:800}.good li:before{content:"+";color:var(--green)}.bad li:before{content:"−";color:var(--red)}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;counter-reset:step}.step{padding:22px;border-top:1px solid #697455;background:#1a2018}.step:before{counter-increment:step;content:"0" counter(step);color:var(--gold);font:24px Georgia,serif}.step h3{margin:10px 0 5px;font:500 19px Georgia,serif}.step p{margin:0;color:var(--muted);font-size:13px}
+.notice{padding:18px 20px;border:1px solid #76613e;background:#282519;border-radius:12px;color:#d9cfb8;font-size:13px;margin-top:18px}.download-panel{border:1px solid #716342;border-radius:20px;background:linear-gradient(120deg,#303827,#1c2119);padding:34px}.download-panel h2{font:500 34px Georgia,serif;margin:0 0 8px}.download-panel>p{color:#c3c8b7;margin:0 0 23px}.downloads{display:grid;grid-template-columns:1fr 1fr;gap:13px}.download-card{padding:19px;border:1px solid #58634a;border-radius:12px;background:#171c16}.download-card h3{margin:0 0 5px;font-size:16px}.download-card p{color:var(--muted);font-size:12px;min-height:40px;margin:0 0 14px}.download-card .btn{width:100%}
+details{border-bottom:1px solid var(--line);padding:16px 0}summary{cursor:pointer;color:#e8dfcb;font-weight:650}details p{color:var(--muted);font-size:14px;margin:10px 0 0}
+footer{border-top:1px solid var(--line);padding:27px 0 40px;color:#8f9685;font-size:12px}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.foot a{color:var(--gold)}
+@media(max-width:760px){.nav{display:none;position:absolute;top:73px;left:0;right:0;padding:18px 22px;background:#11130f;flex-direction:column;align-items:flex-start;border-bottom:1px solid var(--line)}.nav.open{display:flex}.menu{display:block}.hero{grid-template-columns:1fr;padding:64px 0 50px;gap:28px}.hero-art{min-height:260px}.strip-in{grid-template-columns:1fr;gap:10px}.cards,.how{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}.downloads{grid-template-columns:1fr}.content{padding:58px 0!important}}
+@media(max-width:480px){.cards,.how{grid-template-columns:1fr}.wrap{width:min(100% - 30px,1120px)}.hero h1{font-size:45px}.actions .btn{width:100%}.download-panel{padding:23px}}
 </style>
 </head>
 <body>
-<header><div class="wrap brand"><div class="logo">⌖</div><div><strong>АРХИВ КОПАТЕЛЯ</strong><span>Приложение для исследователей истории</span></div></div></header>
-<main class="wrap">
-<section class="hero">
-<div class="eyebrow">Открытая загрузка · Без раннего доступа</div>
-<h1>История начинается с находки</h1>
-<p class="lead">«Архив Копателя» — настольная программа для работы с историческими картами, архивными материалами и каталогом находок. Приложение доступно для скачивания всем желающим, без заявок и ожидания приглашения.</p>
-<div class="actions">
-<a class="btn primary" href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases/download/v2.4.1/Arhiv-Kopatelya-Setup-2.4.1.exe">↓ Скачать для Windows</a>\n<a class="btn secondary" href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases/download/android-v1.0.0/Arhiv-Kopatelya-Android.apk">↓ Скачать APK для Android</a>
-<a class="btn secondary" href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases/latest">Все версии</a>
+<header><div class="wrap bar">
+<a class="brand" href="#"><span class="mark">⌖</span><span><b>АРХИВ КОПАТЕЛЯ</b><small>Исследуй прошлое. Проверяй факты.</small></span></a>
+<button class="menu" id="menu" aria-label="Открыть меню">☰</button>
+<nav class="nav" id="nav"><a href="#about">О проекте</a><a href="#tools">Возможности</a><a href="#honest">Плюсы и ограничения</a><a href="#security">Безопасность</a><a class="nav-cta" href="#download">Скачать</a></nav>
+</div></header>
+<main>
+<div class="wrap hero">
+<div><div class="kicker">Независимый исследовательский инструмент</div><h1>У прошлого<br>есть <em>координаты.</em></h1>
+<p class="lead">«Архив Копателя» помогает изучать старые карты, искать сведения об исторических населённых пунктах, работать с каталогом монет и вести собственный журнал находок.</p>
+<div class="actions"><a class="btn primary" href="#download">↓ Выбрать версию</a><a class="btn secondary" href="#about">Узнать о проекте</a></div>
+<div class="fine">Проект развивается. Мы открыто рассказываем не только о возможностях, но и об ограничениях.</div></div>
+<div class="hero-art"><div class="compass">⌖</div><div class="art-label">КАРТЫ · АРХИВЫ · НАХОДКИ</div></div>
 </div>
-<div class="meta">Windows: версия 2.4.1 · Windows 10 / 11 · x64<br>Android: версия 1.0.0 · APK · требуется подключение к интернету</div>
+<div class="strip"><div class="wrap strip-in"><div class="strip-item"><b>01</b> Исторические карты и местность</div><div class="strip-item"><b>02</b> Справочный каталог монет</div><div class="strip-item"><b>03</b> Журнал собственных исследований</div></div></div>
+<section class="content wrap" id="about"><div class="section-head"><div class="kicker">01 / О проекте</div><h2>Для чего нужен «Архив Копателя»</h2><p>Это вспомогательный цифровой инструмент для любителей истории, краеведения, картографии и нумизматики. Он собирает несколько полезных разделов в одном интерфейсе, чтобы удобнее было вести исследование.</p></div>
+<div class="cards">
+<article class="card"><div class="ico">⌖</div><h3>Историческая местность</h3><p>Просмотр и сопоставление картографических материалов, изучение старых названий и расположения населённых пунктов.</p><span class="tag">Карты и география</span></article>
+<article class="card"><div class="ico">◈</div><h3>Архивный поиск с ИИ</h3><p>Помощь в формулировании поисковых запросов и анализе открытых источников. Результаты нужно перепроверять по первоисточникам.</p><span class="tag">Исследовательский помощник</span></article>
+<article class="card"><div class="ico">◎</div><h3>Каталог монет</h3><p>Справочный обзор монетных серий Российской империи и ориентиры для дальнейшего изучения разновидностей.</p><span class="tag">Нумизматика</span></article>
+<article class="card"><div class="ico">✎</div><h3>Журнал находок</h3><p>Личные записи о находках, датах, местах и наблюдениях. Можно сохранять заметки для собственных исследований.</p><span class="tag">Личный архив</span></article>
+<article class="card"><div class="ico">▧</div><h3>Работа со своими картами</h3><p>Загрузка изображений карт для просмотра внутри приложения и визуального сравнения материалов.</p><span class="tag">Материалы пользователя</span></article>
+<article class="card"><div class="ico">↗</div><h3>Развитие проекта</h3><p>Новые разделы и улучшения добавляются постепенно. Предложения пользователей помогают определять приоритеты.</p><span class="tag">Проект в развитии</span></article>
+</div></section>
+<section class="content wrap" id="tools"><div class="section-head"><div class="kicker">02 / Как пользоваться</div><h2>От вопроса к проверенному источнику</h2><p>Приложение не заменяет архив, музей, научный каталог или полевую проверку. Его задача — помочь организовать начальный этап исследования.</p></div>
+<div class="how"><article class="step"><h3>Сформулируй задачу</h3><p>Выбери историческую местность, монету или материал, который хочешь изучить.</p></article><article class="step"><h3>Изучи материалы</h3><p>Используй карты, справочные разделы и ИИ-помощник для поиска направлений и источников.</p></article><article class="step"><h3>Проверь и сохрани</h3><p>Сверь сведения с первоисточниками и внеси полезные наблюдения в собственный журнал.</p></article></div>
 </section>
-<section class="features" aria-label="Возможности приложения">
-<article class="feature"><div class="symbol">⌖</div><h2>Исторические карты</h2><p>Инструменты для работы со старыми картами и сопоставления исторических местностей.</p></article>
-<article class="feature"><div class="symbol">◉</div><h2>Нумизматика</h2><p>Каталог монет и справочная информация для изучения разновидностей и оценки состояния.</p></article>
-<article class="feature"><div class="symbol">✎</div><h2>Личный журнал</h2><p>Ведение собственного архива находок, заметок и материалов исследований внутри программы.</p></article>
+<section class="content wrap" id="honest"><div class="section-head"><div class="kicker">03 / Без рекламных обещаний</div><h2>Плюсы и ограничения</h2><p>Мы не будем обещать «найти любой клад» или гарантировать точность автоматического анализа. Это инструмент для исследования, а не волшебная кнопка.</p></div>
+<div class="split"><div class="truth good"><h3>Что может быть полезно</h3><ul><li>Несколько исследовательских разделов собраны в одном месте.</li><li>Можно вести собственные записи и загружать материалы.</li><li>ИИ помогает быстрее начать поиск и структурировать вопрос.</li><li>Есть версии для Windows и Android.</li><li>Скачать приложение можно без регистрации на сайте.</li></ul></div>
+<div class="truth bad"><h3>Что важно учитывать</h3><ul><li>ИИ может ошибаться, путать даты, названия и источники.</li><li>Каталог монет не является исчерпывающим перечнем всех штемпельных разновидностей.</li><li>Android-версия загружает веб-приложение и требует интернет.</li><li>Часть функций зависит от доступности сторонних картографических и архивных сервисов.</li><li>Приложение пока не опубликовано в Google Play; Windows-установщик не имеет цифровой подписи издателя.</li></ul></div></div>
 </section>
-<section class="download">
-<h2>Скачайте «Архив Копателя»</h2>
-<p>Скачайте установщик и установите программу на компьютер. Регистрация для скачивания не требуется.</p>
-<a class="btn primary" href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases/download/v2.4.1/Arhiv-Kopatelya-Setup-2.4.1.exe">↓ Скачать установщик .EXE</a>
-<p style="margin-top:14px"><a class="btn secondary" href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases/download/android-v1.0.0/Arhiv-Kopatelya-Android.apk">Скачать приложение Android (.APK)</a></p>\n<p class="warning">Windows: приложение пока не имеет цифровой подписи издателя, поэтому SmartScreen может показать предупреждение. Android: APK устанавливается вручную и для работы приложения требуется интернет; версия пока не опубликована в Google Play.</p>
+<section class="content wrap" id="security"><div class="section-head"><div class="kicker">04 / Прозрачность и безопасность</div><h2>Что происходит с данными</h2><p>Без громких обещаний о стопроцентной защите. Вот что стоит знать перед использованием.</p></div>
+<div class="cards">
+<article class="card"><div class="ico">⌁</div><h3>ИИ-запросы</h3><p>Текст исследовательского запроса отправляется на сервер проекта для обработки ИИ-сервисом. Не вводите пароли, адреса, телефоны и другие личные или конфиденциальные данные.</p></article>
+<article class="card"><div class="ico">▤</div><h3>Личные записи</h3><p>Журнал находок в текущей веб-версии хранится локально в браузере или WebView на устройстве. Очистка данных приложения или браузера может удалить эти записи. Делайте резервные копии.</p></article>
+<article class="card"><div class="ico">✓</div><h3>Проверка загрузки</h3><p>Устанавливайте файлы только по ссылкам с этого сайта и официального репозитория GitHub. Само размещение на GitHub не является гарантией отсутствия ошибок или вредоносного кода.</p></article>
+</div>
+<div class="notice"><b>Важно:</b> Windows может показать предупреждение SmartScreen, поскольку установщик пока не подписан сертификатом издателя. Android может попросить разрешить установку из выбранного источника. Не отключайте защиту устройства ради установки. Если файл вызывает сомнения, не запускайте его.</div>
+</section>
+<section class="content wrap" id="download"><div class="download-panel"><div class="kicker">05 / Скачать</div><h2>Выбери свою платформу</h2><p>Загрузка ведёт на официальный раздел релизов проекта на GitHub. Проверяй название и версию файла перед установкой.</p>
+<div class="downloads"><article class="download-card"><h3>Windows 10 / 11</h3><p>Установщик для компьютеров с Windows, архитектура x64. Версия 2.4.1.</p><a class="btn primary" href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases/download/v2.4.1/Arhiv-Kopatelya-Setup-2.4.1.exe">↓ Скачать .EXE</a></article>
+<article class="download-card"><h3>Android</h3><p>Установка APK вручную. Версия 1.0.0. Для работы требуется подключение к интернету.</p><a class="btn secondary" href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases/download/android-v1.0.0/Arhiv-Kopatelya-Android.apk">↓ Скачать .APK</a></article></div>
+<p class="fine" style="margin-top:17px">Приложение для Android пока не опубликовано в Google Play. Для просмотра исходных изменений и предыдущих сборок откройте GitHub.</p>
+<a class="btn secondary" style="margin-top:12px" href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases">Открыть все версии на GitHub ↗</a>
+</div></section>
+<section class="content wrap" id="faq"><div class="section-head"><div class="kicker">06 / Частые вопросы</div><h2>Перед установкой</h2></div>
+<details><summary>Приложение бесплатно?</summary><p>Скачивание с сайта проекта бесплатно. Для некоторых функций, например обработки ИИ-запросов, требуется работа серверной инфраструктуры, доступность которой может меняться.</p></details>
+<details><summary>Можно ли пользоваться без интернета?</summary><p>Нет, полноценная работа текущих версий требует подключения к интернету. Android-версия открывает веб-приложение внутри отдельного окна.</p></details>
+<details><summary>ИИ точно определит старую деревню или место находки?</summary><p>Нет. ИИ может помочь найти направления для исследования, но не гарантирует существование деревни, точность координат или достоверность исторического вывода. Проверяйте источники самостоятельно.</p></details>
+<details><summary>Почему Android-приложения нет в Google Play?</summary><p>Пока оно распространяется напрямую через официальный сайт проекта и GitHub Releases. Публикация в магазине требует отдельной регистрации разработчика и проверки приложения.</p></details>
+<details><summary>Где сообщить об ошибке?</summary><p>Откройте раздел Issues в <a href="https://github.com/vicdayneko-sys/arhiv-kopatelya/issues">репозитории проекта на GitHub</a> и опишите проблему, указав платформу и версию приложения. Не публикуйте личные данные.</p></details>
 </section>
 </main>
-<footer><div class="wrap">© 2026 Архив Копателя · Открытая версия · <a style="color:#d9bd83" href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases/latest">История версий</a></div></footer>
-</body>
-</html>
+<footer><div class="wrap foot"><span>© 2026 «Архив Копателя». Независимый проект.</span><span><a href="https://github.com/vicdayneko-sys/arhiv-kopatelya">GitHub проекта</a> · <a href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases">Версии и загрузки</a></span></div></footer>
+<script>
+const menu=document.getElementById('menu'),nav=document.getElementById('nav');menu.addEventListener('click',()=>nav.classList.toggle('open'));nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('open')));
+</script>
+</body></html>
