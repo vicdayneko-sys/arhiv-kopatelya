@@ -18,7 +18,7 @@ function createWindow() {
       if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     }
   });
-  win.loadFile(path.join(__dirname, 'index.html'));
+  win.loadFile(path.join(__dirname, 'club', 'index.html'));
   win.once('ready-to-show', () => win.show());
 }
 app.whenReady().then(() => {
