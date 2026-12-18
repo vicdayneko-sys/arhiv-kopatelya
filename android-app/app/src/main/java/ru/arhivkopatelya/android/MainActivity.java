@@ -188,6 +188,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean hasMapFile() {
+            File file = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "mende-tver.sqlitedb");
+            return file.isFile() && file.length() > 0;
+        }
+
+        @JavascriptInterface
         public String getDownloadState(String idText) {
             JSONObject result = new JSONObject();
             Cursor cursor = null;
@@ -226,6 +232,8 @@ public class MainActivity extends Activity {
             if (host == null) return false;
             return host.equals("github.com") || host.equals("objects.githubusercontent.com")
                     || host.equals("release-assets.githubusercontent.com")
+                    || host.equals("huggingface.co") || host.endsWith(".huggingface.co")
+                    || host.equals("hf.co") || host.endsWith(".hf.co")
                     || host.endsWith(".githubusercontent.com");
         }
     }
