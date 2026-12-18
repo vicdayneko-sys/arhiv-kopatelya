@@ -1,0 +1,12 @@
+{
+  "name": "arhiv-kopatelya-mende-import",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "import": "node import-mende-sqlitedb.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.700.0",
+    "better-sqlite3": "^11.7.0"
+  }
+}
