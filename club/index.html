@@ -515,7 +515,9 @@ async function openTverHistoricMap(){
   };
   mapInstance.on('sourcedata',window.__tverMapDataHandler);
  }catch(e){
-  status.textContent='Ошибка карты Менде: '+(e&&e.message?e.message:String(e));
+  const message=e&&e.message?e.message:String(e);
+  const stack=e&&e.stack?String(e.stack):'Стек вызовов недоступен';
+  status.textContent='Ошибка карты Менде: '+message+'\\n'+stack;
   console.error('Tver Mende map load failed:',e);
  }
 }
