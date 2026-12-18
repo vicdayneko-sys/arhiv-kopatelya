@@ -438,11 +438,22 @@ function initModernMap(){
   mapInstance.on('error',()=>{document.getElementById('mapStatus').textContent='Не удалось загрузить современную карту. Для офлайн-режима её нужно заранее скачать в мобильной версии приложения.';});
 }
 const TVER_WEBMAP_ID='cc6d6df545a34402899e86ee2888bebf';
-function collectArcGisLayers(items,out=[]){
- (items||[]).forEach(item=>{
-  if(item&&item.url)out.push(item);
-  if(item&&Array.isArray(item.layers))collectArcGisLayers(item.layers,out);
- });
+function collectArcGisLayers(root){
+ const out=[],seen=new Set();
+ function walk(value,parent){
+  if(!value||typeof value!=='object')return;
+  if(Array.isArray(value)){value.forEach(v=>walk(v,parent));return;}
+  if(typeof value.url==='string'&&value.url.trim()){
+   const key=value.url.trim();
+   if(!seen.has(key)){seen.add(key);out.push({...value,_parent:parent||''});}
+  }
+  Object.keys(value).forEach(key=>{
+   if(key==='_parent')return;
+   const child=value[key];
+   if(child&&typeof child==='object')walk(child,key);
+  });
+ }
+ walk(root,'');
  return out;
 }
 async function getTverLayerInfo(){
@@ -451,21 +462,24 @@ async function getTverLayerInfo(){
  if(!response.ok)throw new Error('ArcGIS не отдал конфигурацию карты (HTTP '+response.status+').');
  const data=await response.json();
  if(data.error)throw new Error('ArcGIS: '+(data.error.message||'ошибка чтения веб-карты')+(data.error.details?' · '+data.error.details.join('; '):''));
- const layers=collectArcGisLayers(data.operationalLayers);
+ const layers=collectArcGisLayers(data);
  const candidates=layers.map(layer=>{
-  let raw=String(layer.url||''); while(raw.endsWith('/'))raw=raw.slice(0,-1);
+  let raw=String(layer.url||'').trim();while(raw.endsWith('/'))raw=raw.slice(0,-1);
   const segments=raw.split('/');
-  const pos=segments.findIndex(s=>['mapserver','imageserver','featureserver'].includes(s.toLowerCase()));
+  const pos=segments.findIndex(v=>['mapserver','imageserver','featureserver'].includes(v.toLowerCase()));
   if(pos<0)return null;
   const kind=segments[pos].toLowerCase();
-  return {layer,serviceUrl:segments.slice(0,pos+1).join('/'),kind};
+  return {...layer,serviceUrl:segments.slice(0,pos+1).join('/'),serviceKind:kind};
  }).filter(Boolean);
- const selected=candidates.find(x=>x.kind==='mapserver'||x.kind==='imageserver');
+ const isMende=x=>/менде|твер|1853|двухверст|mende|tver/i.test([x.title,x.name,x.id,x.layerType,x._parent].join(' '));
+ const selected=candidates.find(x=>isMende(x)&&['mapserver','imageserver'].includes(x.serviceKind))
+  ||candidates.find(x=>['mapserver','imageserver'].includes(x.serviceKind)&&!/basemap|спутник|imagery|topographic/i.test([x.title,x._parent].join(' ')));
  if(!selected){
-  const found=layers.map(x=>x.url).filter(Boolean).join(', ');
-  throw new Error(found?'Веб-карта содержит неподдерживаемые источники: '+found:'В веб-карте нет опубликованного URL слоя.');
+  const found=layers.map(x=>(x.title||x.name||x._parent||'слой')+': '+x.url).join(' | ');
+  const keys=Object.keys(data||{}).join(', ');
+  throw new Error(found?'Веб-карта содержит URL, но не распознан сервис карты Менде: '+found:'В конфигурации ArcGIS нет прямых URL сервисов. Поля конфигурации: '+keys+'. Возможно, источник указан через itemId или вложенный элемент.');
  }
- return {...selected.layer,serviceUrl:selected.serviceUrl,serviceKind:selected.kind};
+ return selected;
 }
 function applyTverLayerShift(){
  const layerId='tver-mende-1853-layer';
