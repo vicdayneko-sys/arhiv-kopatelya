@@ -88,6 +88,24 @@ ipcMain.handle('maps:start-download', async (event, payload) => {
   return { ...result, path: target };
 });
 
+ipcMain.handle('mende:get-status', async () => {
+  const file = path.join(app.getPath('userData'), 'maps', 'mende-tver.sqlitedb');
+  if (!fs.existsSync(file)) return { installed: false, file, reason: 'Файл базы не найден' };
+  let db;
+  try {
+    db = new DatabaseSync(file, { readOnly: true });
+    const schema = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='tiles'").get();
+    if (!schema) return { installed: true, valid: false, file, reason: 'В базе отсутствует таблица tiles' };
+    const stats = db.prepare('SELECT COUNT(*) AS count, MIN(z) AS minZoom, MAX(z) AS maxZoom, MIN(x) AS minX, MAX(x) AS maxX, MIN(y) AS minY, MAX(y) AS maxY FROM tiles').get();
+    const subdomains = db.prepare('SELECT DISTINCT s FROM tiles ORDER BY s LIMIT 16').all().map(row => row.s);
+    return { installed: true, valid: true, file, ...stats, subdomains };
+  } catch (error) {
+    return { installed: true, valid: false, file, reason: String(error && error.message || error) };
+  } finally {
+    try { if (db) db.close(); } catch {}
+  }
+});
+
 ipcMain.handle('maps:list-installed', async () => {
   const folder = path.join(app.getPath('userData'), 'maps');
   fs.mkdirSync(folder, { recursive: true });
