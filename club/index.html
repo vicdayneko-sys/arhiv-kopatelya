@@ -481,12 +481,14 @@ async function openTverHistoricMap(){
    scheme:'xyz',
    attribution:'<a href="https://etomesto.com/map-tver_mende/?x=35.314&y=57.262" target="_blank" rel="noopener">Привязка: Это Место (etomesto.com)</a>'
   });
+  const styleLayers=mapInstance.getStyle().layers||[];
+  const firstOverlay=styleLayers.find(l=>l.type==='symbol'||(l.type==='line'&&/(road|transport|highway|rail|bridge|tunnel|ferry)/i.test(l.id)));
   mapInstance.addLayer({
    id:layerId,
    type:'raster',
    source:sourceId,
    paint:{'raster-opacity':Number(document.getElementById('overlayOpacity').value)/100}
-  });
+  },firstOverlay?firstOverlay.id:undefined);
   mapInstance.fitBounds([[31.6845703,55.8259733],[38.4082031,58.9953112]],{padding:35,duration:900});
   applyTverLayerShift();
   if(window.__tverMapErrorHandler)mapInstance.off('error',window.__tverMapErrorHandler);
