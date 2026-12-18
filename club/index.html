@@ -438,13 +438,31 @@ function initModernMap(){
   mapInstance.on('error',()=>{document.getElementById('mapStatus').textContent='Не удалось загрузить современную карту. Для офлайн-режима её нужно заранее скачать в мобильной версии приложения.';});
 }
 const TVER_WEBMAP_ID='cc6d6df545a34402899e86ee2888bebf';
+function collectArcGisLayers(items,out=[]){
+ (items||[]).forEach(item=>{
+  if(item&&item.url)out.push(item);
+  if(item&&Array.isArray(item.layers))collectArcGisLayers(item.layers,out);
+ });
+ return out;
+}
 async function getTverLayerInfo(){
- const response=await fetch('https://www.arcgis.com/sharing/rest/content/items/'+TVER_WEBMAP_ID+'/data?f=json');
- if(!response.ok)throw new Error('Не удалось получить геопривязанный слой Тверской губернии.');
+ const itemUrl='https://www.arcgis.com/sharing/rest/content/items/'+TVER_WEBMAP_ID+'/data?f=json';
+ const response=await fetch(itemUrl,{mode:'cors',cache:'no-store'});
+ if(!response.ok)throw new Error('ArcGIS не отдал конфигурацию карты (HTTP '+response.status+').');
  const data=await response.json();
- const layer=(data.operationalLayers||[]).find(x=>x.url);
- if(!layer)throw new Error('В источнике не найден опубликованный растровый слой.');
- return layer;
+ if(data.error)throw new Error('ArcGIS: '+(data.error.message||'ошибка чтения веб-карты')+(data.error.details?' · '+data.error.details.join('; '):''));
+ const layers=collectArcGisLayers(data.operationalLayers);
+ const candidates=layers.map(layer=>{
+  const raw=String(layer.url||'').replace(/\\/$/,'');
+  const match=raw.match(/^(https?:\\/\\/.*?\\/(?:MapServer|ImageServer|FeatureServer))(?:\\/\\d+)?$/i);
+  return match?{layer,serviceUrl:match[1],kind:match[1].match(/(MapServer|ImageServer|FeatureServer)$/i)[1].toLowerCase()}:null;
+ }).filter(Boolean);
+ const selected=candidates.find(x=>x.kind==='mapserver'||x.kind==='imageserver');
+ if(!selected){
+  const found=layers.map(x=>x.url).filter(Boolean).join(', ');
+  throw new Error(found?'Веб-карта содержит неподдерживаемые источники: '+found:'В веб-карте нет опубликованного URL слоя.');
+ }
+ return {...selected.layer,serviceUrl:selected.serviceUrl,serviceKind:selected.kind};
 }
 function applyTverLayerShift(){
  const layerId='tver-mende-1853-layer';
@@ -457,36 +475,34 @@ function applyTverLayerShift(){
  mapInstance.setPaintProperty(layerId,'raster-translate',[east/metersPerPixel,-north/metersPerPixel]);
 }
 async function openTverHistoricMap(){
+ const status=document.getElementById('tverLayerStatus');
  try{
   openTab('maps');if(!mapInstance)initModernMap();
-  const status=document.getElementById('tverLayerStatus');status.textContent='Подключаем геопривязанный слой…';
-  if(!historicLoaded){await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(()=>{n++;if(historicLoaded){clearInterval(timer);resolve();}else if(n>80){clearInterval(timer);reject(new Error('Современная карта не загрузилась.'));}},250);});}
+  status.textContent='Шаг 1/3: подключаем спутниковую карту…';
+  if(!historicLoaded){await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(()=>{n++;if(historicLoaded){clearInterval(timer);resolve();}else if(n>80){clearInterval(timer);reject(new Error('Базовая карта не загрузилась за 20 секунд.'));}},250);});}
+  status.textContent='Шаг 2/3: проверяем источник карты Менде…';
   const layer=await getTverLayerInfo();
-  const serviceUrl=layer.url.replace(/\/$/,'');
-  const metaResponse=await fetch(serviceUrl+'?f=json');
-  if(!metaResponse.ok)throw new Error('Сервис карты Менде недоступен.');
+  const serviceUrl=layer.serviceUrl;
+  const metaResponse=await fetch(serviceUrl+'?f=json',{mode:'cors',cache:'no-store'});
+  if(!metaResponse.ok)throw new Error('Сервис исторической карты ответил HTTP '+metaResponse.status+'.');
   const meta=await metaResponse.json();
+  if(meta.error)throw new Error('Сервис ArcGIS: '+(meta.error.message||'ошибка метаданных')+(meta.error.details?' · '+meta.error.details.join('; '):''));
   const sourceId='tver-mende-1853-source',layerId='tver-mende-1853-layer';
   let tileUrl;
-  if(meta.singleFusedMapCache){
-   tileUrl=serviceUrl+'/tile/{z}/{y}/{x}';
-  }else if(/MapServer$/i.test(serviceUrl)){
-   // Dynamic ArcGIS MapServer: render each visible map tile on demand.
-   tileUrl=serviceUrl+'/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&dpi=96&f=image';
-  }else if(/ImageServer$/i.test(serviceUrl)){
-   tileUrl=serviceUrl+'/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&pixelType=U8&noDataInterpretation=esriNoDataMatch&f=image';
+  if(layer.serviceKind==='mapserver'){
+   tileUrl=serviceUrl+'/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image';
+  }else if(layer.serviceKind==='imageserver'){
+   tileUrl=serviceUrl+'/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&pixelType=U8&f=image';
   }else{
-   throw new Error('Источник не является растровым ArcGIS MapServer или ImageServer.');
+   throw new Error('Для этого источника нужен MapServer или ImageServer.');
   }
+  status.textContent='Шаг 3/3: добавляем геопривязанный слой в карту…';
   if(mapInstance.getLayer('historic-raster'))mapInstance.setLayoutProperty('historic-raster','visibility','none');
-  if(!mapInstance.getSource(sourceId)){
-   mapInstance.addSource(sourceId,{type:'raster',tiles:[tileUrl],tileSize:256,attribution:'Картографическая съёмка А. И. Менде, 1853'});
-   mapInstance.addLayer({id:layerId,type:'raster',source:sourceId,paint:{'raster-opacity':Number(document.getElementById('overlayOpacity').value)/100,'raster-translate':[0,0],'raster-translate-anchor':'viewport'}});
-  }else{
-   mapInstance.setLayoutProperty(layerId,'visibility','visible');
-   mapInstance.setPaintProperty(layerId,'raster-opacity',Number(document.getElementById('overlayOpacity').value)/100);
-  }
-  const ex=meta.fullExtent;
+  if(mapInstance.getLayer(layerId))mapInstance.removeLayer(layerId);
+  if(mapInstance.getSource(sourceId))mapInstance.removeSource(sourceId);
+  mapInstance.addSource(sourceId,{type:'raster',tiles:[tileUrl],tileSize:256,attribution:'Картографическая съёмка А. И. Менде, 1853'});
+  mapInstance.addLayer({id:layerId,type:'raster',source:sourceId,paint:{'raster-opacity':Number(document.getElementById('overlayOpacity').value)/100,'raster-translate':[0,0]}});
+  const ex=meta.fullExtent||meta.initialExtent;
   if(ex&&ex.spatialReference){
    const wkid=ex.spatialReference.latestWkid||ex.spatialReference.wkid;
    let sw,ne;
@@ -495,11 +511,17 @@ async function openTverHistoricMap(){
     const toLat=y=>Math.atan(Math.exp(y/6378137))*360/Math.PI-90;
     sw=[toLon(ex.xmin),toLat(ex.ymin)];ne=[toLon(ex.xmax),toLat(ex.ymax)];
    }else if(wkid===4326){sw=[ex.xmin,ex.ymin];ne=[ex.xmax,ex.ymax];}
-   if(sw&&ne)mapInstance.fitBounds([sw,ne],{padding:35,duration:900});
+   if(sw&&ne&&sw.every(Number.isFinite)&&ne.every(Number.isFinite))mapInstance.fitBounds([sw,ne],{padding:35,duration:900});
   }
   applyTverLayerShift();
-  status.textContent=meta.singleFusedMapCache?'Карта Менде загружена из геопривязанных тайлов. Сдвиг можно подстроить ниже.':'Карта Менде загружена как динамический геопривязанный слой. Сдвиг можно подстроить ниже.';
- }catch(e){document.getElementById('tverLayerStatus').textContent='Не удалось открыть слой: '+(e.message||e);}}
+  status.textContent='Слой Менде подключён. Если изображение не появилось, проверь доступность сервиса ArcGIS и сообщения карты ниже.';
+  const checkSource=mapInstance.getSource(sourceId);
+  if(checkSource&&typeof checkSource.on==='function')checkSource.on('error',e=>{status.textContent='Ошибка загрузки тайлов ArcGIS: '+(e.error?.message||'сервер не вернул изображение.');});
+ }catch(e){
+  status.textContent='Ошибка карты Менде: '+(e&&e.message?e.message:String(e));
+  console.error('Tver Mende map load failed:',e);
+ }
+}
 async function saveTverHistoricMap(){
  try{const db=await openMapsDB();await new Promise((resolve,reject)=>{const tx=db.transaction('maps','readwrite');tx.objectStore('maps').put({id:'tver-mende-1853',name:'Тверская губерния · карта Менде, 1853',kind:'arcgis-tver',sizeLabel:'геопривязанный слой'});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});await listStoredMaps();document.getElementById('tverLayerStatus').textContent='Карта сохранена в каталоге приложения. Её можно открыть из списка «Мои скачанные карты».';}catch(e){alert('Не удалось сохранить карту: '+(e.message||e));}}
 function getRostovImageCoordinates(){
