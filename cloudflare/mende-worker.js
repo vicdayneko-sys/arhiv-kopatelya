@@ -31,7 +31,7 @@ export default {
 
     const [, zoom, x, y] = match;
     const key = `${zoom}/${x}/${y}.jpg`;
-    const object = await env.MENDE_TILES.get(key, request.method === "HEAD" ? { onlyIf: request.headers } : {});
+    const object = await env.MENDE_TILES.get(key);
     if (!object) return new Response("Tile not found", { status: 404, headers: cors });
 
     const headers = new Headers(cors);
