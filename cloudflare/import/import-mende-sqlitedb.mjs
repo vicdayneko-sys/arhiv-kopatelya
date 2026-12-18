@@ -23,7 +23,7 @@ const client = new S3Client({
 const db = new Database(dbPath, { readonly: true, fileMustExist: true });
 const rows = db.prepare("SELECT x, y, z, image FROM tiles ORDER BY z, x, y").iterate();
 const concurrency = 12;
-let active = [];
+const active = new Set();
 let completed = 0;
 let failed = 0;
 
@@ -46,12 +46,9 @@ try {
     const task = upload(row).catch(error => {
       failed++;
       console.error(`Failed tile z=${row.z} x=${row.x} y=${row.y}:`, error.message);
-    });
-    active.push(task);
-    if (active.length >= concurrency) {
-      await Promise.race(active);
-      active = active.filter(p => p !== task);
-    }
+    }).finally(() => active.delete(task));
+    active.add(task);
+    if (active.size >= concurrency) await Promise.race(active);
   }
   await Promise.all(active);
 } finally {
