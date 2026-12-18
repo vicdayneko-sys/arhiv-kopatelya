@@ -491,19 +491,30 @@ async function openTverHistoricMap(){
   const meta=await metaResponse.json();
   if(meta.error)throw new Error('Сервис ArcGIS: '+(meta.error.message||'ошибка метаданных')+(meta.error.details?' · '+meta.error.details.join('; '):''));
   const sourceId='tver-mende-1853-source',layerId='tver-mende-1853-layer';
-  let tileUrl;
+  let tileUrl,sourceOptions={type:'raster',tileSize:256};
   if(layer.serviceKind==='mapserver'){
-   tileUrl=serviceUrl+'/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image';
+   const tileInfo=meta.tileInfo;
+   const tileWkid=tileInfo&&(tileInfo.spatialReference?.latestWkid||tileInfo.spatialReference?.wkid);
+   if(meta.singleFusedMapCache===true&&tileInfo&&[3857,102100].includes(tileWkid)){
+    tileUrl=serviceUrl+'/tile/{z}/{y}/{x}';
+    const levels=(tileInfo.lods||[]).map(x=>Number(x.level)).filter(Number.isFinite);
+    sourceOptions.tileSize=Number(tileInfo.cols)||256;
+    if(levels.length){sourceOptions.minzoom=Math.min(...levels);sourceOptions.maxzoom=Math.max(...levels);}
+    sourceOptions.scheme='xyz';
+   }else{
+    tileUrl=serviceUrl+'/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image';
+   }
   }else if(layer.serviceKind==='imageserver'){
    tileUrl=serviceUrl+'/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&pixelType=U8&f=image';
   }else{
    throw new Error('Для этого источника нужен MapServer или ImageServer.');
   }
+  sourceOptions.tiles=[tileUrl];
   status.textContent='Шаг 3/3: добавляем геопривязанный слой в карту…';
   if(mapInstance.getLayer('historic-raster'))mapInstance.setLayoutProperty('historic-raster','visibility','none');
   if(mapInstance.getLayer(layerId))mapInstance.removeLayer(layerId);
   if(mapInstance.getSource(sourceId))mapInstance.removeSource(sourceId);
-  mapInstance.addSource(sourceId,{type:'raster',tiles:[tileUrl],tileSize:256,attribution:'Картографическая съёмка А. И. Менде, 1853'});
+  mapInstance.addSource(sourceId,{...sourceOptions,attribution:'Картографическая съёмка А. И. Менде, 1853'});
   mapInstance.addLayer({id:layerId,type:'raster',source:sourceId,paint:{'raster-opacity':Number(document.getElementById('overlayOpacity').value)/100,'raster-translate':[0,0]}});
   const ex=meta.fullExtent||meta.initialExtent;
   if(ex&&ex.spatialReference){
@@ -517,11 +528,20 @@ async function openTverHistoricMap(){
    if(sw&&ne&&sw.every(Number.isFinite)&&ne.every(Number.isFinite))mapInstance.fitBounds([sw,ne],{padding:35,duration:900});
   }
   applyTverLayerShift();
-  status.textContent='Запрос карты отправлен. Ожидаем изображение от ArcGIS…';
-  mapInstance.once('idle',()=>{if(mapInstance.getSource(sourceId))status.textContent='Слой Менде подключён. Если его не видно, проверьте масштаб и прозрачность.';});
-  mapInstance.on('error',e=>{
-   if(e&&e.sourceId===sourceId)status.textContent='ArcGIS не отдал изображение: '+(e.error&&e.error.message?e.error.message:'ошибка тайла или CORS.');
-  });
+  status.textContent=meta.singleFusedMapCache===true&&layer.serviceKind==='mapserver'
+   ?'Карта Менде подключена через кэшированные тайлы ArcGIS. Загружаем фрагменты…'
+   :'Запрос изображений карты Менде отправлен. Проверяем ответ ArcGIS…';
+  if(window.__tverMapErrorHandler)mapInstance.off('error',window.__tverMapErrorHandler);
+  window.__tverMapErrorHandler=e=>{
+   if(e&&e.sourceId===sourceId)status.textContent='Ошибка тайла карты Менде: '+(e.error&&e.error.message?e.error.message:'ArcGIS не вернул изображение. Проверьте доступность сервиса и CORS.');
+  };
+  mapInstance.on('error',window.__tverMapErrorHandler);
+  if(window.__tverMapDataHandler)mapInstance.off('sourcedata',window.__tverMapDataHandler);
+  window.__tverMapDataHandler=e=>{
+   if(e&&e.sourceId===sourceId&&e.sourceDataType==='content'&&e.isSourceLoaded)
+    status.textContent='Данные слоя Менде получены от ArcGIS. Можно регулировать прозрачность и сдвиг.';
+  };
+  mapInstance.on('sourcedata',window.__tverMapDataHandler);
  }catch(e){
   status.textContent='Ошибка карты Менде: '+(e&&e.message?e.message:String(e));
   console.error('Tver Mende map load failed:',e);
