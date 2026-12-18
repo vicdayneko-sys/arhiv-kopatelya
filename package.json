@@ -21,7 +21,9 @@
     },
     "files": [
       "main.js",
+      "preload.js",
       "club/**/*",
+      "maps/**/*",
       "icon.svg",
       "package.json"
     ],
