@@ -456,7 +456,8 @@ async function openTverHistoricMap(){
   const metaResponse=await fetch(serviceUrl+'?f=json');const meta=await metaResponse.json();
   if(!meta.singleFusedMapCache)throw new Error('Этот слой не опубликован как тайловый сервис. Нужна отдельная подготовка тайлов.');
   const sourceId='tver-mende-1853-source',layerId='tver-mende-1853-layer';
-  if(mapInstance.getLayer('historic-raster'))mapInstance.setLayoutProperty('historic-raster','visibility','none');\n  if(!mapInstance.getSource(sourceId)){
+  if(mapInstance.getLayer('historic-raster'))mapInstance.setLayoutProperty('historic-raster','visibility','none');
+  if(!mapInstance.getSource(sourceId)){
    mapInstance.addSource(sourceId,{type:'raster',tiles:[serviceUrl+'/tile/{z}/{y}/{x}'],tileSize:256,attribution:'Historical map layer'});
    mapInstance.addLayer({id:layerId,type:'raster',source:sourceId,paint:{'raster-opacity':0.82}});
   }else mapInstance.setLayoutProperty(layerId,'visibility','visible');
@@ -495,7 +496,8 @@ function getHistoricCoordinates(){
 }
 function loadHistoricLayer(mapData){
  if(!mapInstance||!historicLoaded){alert('Современная карта ещё загружается.');return;}
- if(mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setLayoutProperty('tver-mende-1853-layer','visibility','none');\n const coordinates=mapData.bounds||getHistoricCoordinates();if(!coordinates)return;
+ if(mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setLayoutProperty('tver-mende-1853-layer','visibility','none');
+ const coordinates=mapData.bounds||getHistoricCoordinates();if(!coordinates)return;
  if(mapInstance.getLayer('historic-raster'))mapInstance.removeLayer('historic-raster');
  if(mapInstance.getSource('historic-image'))mapInstance.removeSource('historic-image');
  mapInstance.addSource('historic-image',{type:'image',url:mapData.imageUrl,coordinates});
