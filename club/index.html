@@ -456,7 +456,18 @@ async function openTverHistoricMap(){
   openTab('maps');
   if(!mapInstance)initModernMap();
   status.textContent='Подключаем спутниковую карту…';
-  if(!historicLoaded){await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(()=>{n++;if(historicLoaded){clearInterval(timer);resolve();}else if(n>80){clearInterval(timer);reject(new Error('Базовая карта не загрузилась за 20 секунд.'));}},250);});}
+  if(!historicLoaded){await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(()=>{n++;if(historicLoaded){clearInterval(timer);resolve();}else if(n>120){clearInterval(timer);reject(new Error('Базовая карта не загрузилась за 30 секунд.'));}},250);});}
+  // Не добавляем источник, пока MapLibre не завершил загрузку стиля.
+  if(!mapInstance || !mapInstance.isStyleLoaded()){
+   await new Promise((resolve,reject)=>{
+    let n=0;
+    const timer=setInterval(()=>{
+     n++;
+     if(mapInstance && mapInstance.isStyleLoaded()){clearInterval(timer);resolve();}
+     else if(n>80){clearInterval(timer);reject(new Error('Стиль карты ещё не готов. Закрой карту и открой её снова.'));}
+    },250);
+   });
+  }
   const tileTemplate=String(window.TVER_MENDE_TILE_URL||'').trim();
   if(!tileTemplate){
    status.textContent='Слой подготовлен. Остался последний этап: подключить хранилище тайлов Cloudflare R2 и указать адрес Worker в club/mende-config.js.';
@@ -487,7 +498,7 @@ async function openTverHistoricMap(){
    id:layerId,
    type:'raster',
    source:sourceId,
-   paint:{'raster-opacity':Number(document.getElementById('overlayOpacity').value)/100}
+   paint:{'raster-opacity':(Number(document.getElementById('overlayOpacity')?.value ?? 55)||0)/100}
   },firstOverlay?firstOverlay.id:undefined);
   mapInstance.fitBounds([[31.6845703,55.8259733],[38.4082031,58.9953112]],{padding:35,duration:900});
   applyTverLayerShift();
@@ -496,7 +507,7 @@ async function openTverHistoricMap(){
    if(e&&e.sourceId===sourceId)status.textContent='Ошибка загрузки тайла Менде: '+(e.error&&e.error.message?e.error.message:'сервер не вернул изображение. Проверьте R2 и CORS.');
   };
   mapInstance.on('error',window.__tverMapErrorHandler);
-  status.textContent='Карта Менде подключена. Проверяем загрузку тайлов…';
+  status.textContent='Слой Менде добавлен. Проверяем локальную базу и загрузку тайлов…';
   if(window.__tverMapDataHandler)mapInstance.off('sourcedata',window.__tverMapDataHandler);
   window.__tverMapDataHandler=e=>{
    if(e&&e.sourceId===sourceId&&e.sourceDataType==='content'&&e.isSourceLoaded)
