@@ -453,7 +453,7 @@ async function getTverLayerInfo(){
  if(data.error)throw new Error('ArcGIS: '+(data.error.message||'ошибка чтения веб-карты')+(data.error.details?' · '+data.error.details.join('; '):''));
  const layers=collectArcGisLayers(data.operationalLayers);
  const candidates=layers.map(layer=>{
-  const raw=String(layer.url||'').replace(/\\/$/,'');
+  let raw=String(layer.url||''); while(raw.endsWith('/'))raw=raw.slice(0,-1);
   const segments=raw.split('/');
   const pos=segments.findIndex(s=>['mapserver','imageserver','featureserver'].includes(s.toLowerCase()));
   if(pos<0)return null;
