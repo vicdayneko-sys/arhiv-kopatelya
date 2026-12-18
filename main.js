@@ -127,12 +127,23 @@ app.whenReady().then(() => {
       const z = Number(parts[0]), x = Number(parts[1]), y = Number(parts[2].replace(/\.jpg$/i, ''));
       if (![z, x, y].every(Number.isInteger) || z < 9 || z > 13 || x < 0 || y < 0) return new Response('', { status: 404 });
       const db = getMendeDb();
-      if (!db) return new Response('', { status: 404 });
-      const row = db.prepare('SELECT image FROM tiles WHERE x=? AND y=? AND z=? AND s=0 LIMIT 1').get(x, y, 17 - z);
-      if (!row || !row.image) return new Response('', { status: 404 });
-      return new Response(Buffer.from(row.image), { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
+      if (!db) {
+        console.error('[Mende] SQLite file is missing:', path.join(app.getPath('userData'), 'maps', 'mende-tver.sqlitedb'));
+        return new Response('Mende database is not installed', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      }
+      // The downloaded SQLite package may contain more than one subdomain value.
+      // Select an available tile for this XYZ coordinate instead of assuming s=0.
+      const row = db.prepare('SELECT image FROM tiles WHERE x=? AND y=? AND z=? ORDER BY s LIMIT 1').get(x, y, 17 - z);
+      if (!row || !row.image) return new Response('Mende tile not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      const image = Buffer.from(row.image);
+      if (image.length < 4 || image[0] !== 0xff || image[1] !== 0xd8) {
+        console.error('[Mende] Tile is not a JPEG:', { z, x, y, bytes: image.length });
+        return new Response('Mende tile data is invalid', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      }
+      return new Response(image, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
     } catch (error) {
-      return new Response('', { status: 500 });
+      console.error('[Mende] Tile handler failed:', error);
+      return new Response('Mende tile handler failed: ' + String(error && error.message || error), { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     }
   });
 
