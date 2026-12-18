@@ -78,6 +78,17 @@ button,[role=button]{-webkit-appearance:none}
 @supports(padding:max(0px)){
   @media(max-width:600px){.nav{padding-bottom:max(7px,env(safe-area-inset-bottom))}}
 }
+
+/* Локальная разметка спутниковых зон */
+.analysis-zone-panel{margin:14px 0;padding:14px;border:1px solid #6b4634;border-radius:12px;background:#171d1a}
+.analysis-zone-panel h3{margin:0 0 7px}.analysis-zone-panel .small{line-height:1.45}
+.analysis-zone-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.analysis-zone-actions button{min-height:42px}
+.analysis-zone-status{font-size:13px;color:#d9c9b4;margin-top:8px}
+.analysis-zone-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#d9c9b4}
+.analysis-zone-dot{display:inline-block;width:11px;height:11px;background:#f04438;border:1px solid #ffb4a9;margin-right:5px}
+#modernMap.analysis-drawing{cursor:crosshair}
+@media(max-width:600px){.analysis-zone-actions button{flex:1 1 100%}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
 </head>
@@ -114,6 +125,22 @@ button,[role=button]{-webkit-appearance:none}
   <div class="row" style="align-items:center"><div><h3 style="margin:0">Спутниковая подложка</h3><p class="muted" style="margin:6px 0 0">Гибрид: спутниковые снимки с подписями и дорогами.</p></div><div class="fit"><span class="tag">Основа карты</span></div></div>
   <div id="modernMap" aria-label="Спутниковая карта"></div>
   <div class="map-status" id="mapStatus">Подключение современной карты…</div>
+  <div class="analysis-zone-panel">
+    <h3>Локальный анализ спутниковых зон</h3>
+    <p class="small">Первый этап: разметка областей и красные контуры поверх спутника. Пока это ручная разметка, а не автоматическое распознавание ИИ.</p>
+    <div class="map-tools">
+      <div class="field"><label for="analysisZoneType">Категория зоны</label><select id="analysisZoneType"><option value="settlements">Settlements · поселение</option><option value="churches">Churches · церковь / часовня</option></select></div>
+      <div class="field"><label for="analysisZoneName">Название заметки (необязательно)</label><input id="analysisZoneName" maxlength="100" placeholder="Например, зона №1"></div>
+    </div>
+    <div class="analysis-zone-actions">
+      <button type="button" id="startZoneDraw">Выделить область на карте</button>
+      <button type="button" class="secondary" id="cancelZoneDraw">Отмена</button>
+      <button type="button" class="secondary" id="clearAnalysisZones">Очистить зоны</button>
+    </div>
+    <div class="analysis-zone-legend"><span><i class="analysis-zone-dot"></i>Отмеченная область</span><span>Зоны сохраняются локально в браузере.</span></div>
+    <div class="analysis-zone-status" id="analysisZoneStatus" aria-live="polite">Нажми «Выделить область», затем зажми левую кнопку мыши и протяни прямоугольник по карте.</div>
+    <div id="analysisZoneList" class="small" style="margin-top:8px"></div>
+  </div>
   <div class="map-tools" style="grid-template-columns:1fr">
     <div class="field"><label for="overlayOpacity">Прозрачность исторической карты: <span id="opacityValue">55%</span></label><input id="overlayOpacity" type="range" min="0" max="100" value="55"></div>
   </div>
@@ -424,6 +451,44 @@ async function openStoredMap(id){
  catch(e){alert('Не удалось открыть сохранённый лист.');}
 }
 async function deleteStoredMap(id){try{const db=await openMapsDB();const tx=db.transaction('maps','readwrite');tx.objectStore('maps').delete(id);tx.oncomplete=()=>listStoredMaps();}catch(e){alert('Не удалось удалить лист.');}}
+
+/* Локальная разметка: географические координаты считываются с карты MapLibre. */
+const ANALYSIS_ZONE_STORAGE='archivKopatelya.analysisZones.v1';
+let analysisZones=[],zoneDrawEnabled=false,zoneStart=null,zonePreview=null;
+function loadAnalysisZones(){try{const v=JSON.parse(localStorage.getItem(ANALYSIS_ZONE_STORAGE)||'[]');analysisZones=Array.isArray(v)?v:[];}catch(e){analysisZones=[];}}
+function saveAnalysisZones(){try{localStorage.setItem(ANALYSIS_ZONE_STORAGE,JSON.stringify(analysisZones));}catch(e){setAnalysisZoneStatus('Не удалось сохранить зоны локально.');}}
+function setAnalysisZoneStatus(v){const el=document.getElementById('analysisZoneStatus');if(el)el.textContent=v;}
+function rectangleFeature(a,b,properties={}){const w=Math.min(a.lng,b.lng),e=Math.max(a.lng,b.lng),s=Math.min(a.lat,b.lat),n=Math.max(a.lat,b.lat);return {type:'Feature',properties,geometry:{type:'Polygon',coordinates:[[[w,s],[e,s],[e,n],[w,n],[w,s]]]}};}
+function zoneFeatureCollection(){const f=analysisZones.map(z=>z.feature);if(zonePreview)f.push(zonePreview);return {type:'FeatureCollection',features:f};}
+function ensureAnalysisZoneLayers(){
+ if(!mapInstance||!mapInstance.isStyleLoaded())return;
+ if(!mapInstance.getSource('analysis-zones')){
+  mapInstance.addSource('analysis-zones',{type:'geojson',data:zoneFeatureCollection()});
+  mapInstance.addLayer({id:'analysis-zones-fill',type:'fill',source:'analysis-zones',paint:{'fill-color':'#f04438','fill-opacity':0.28}});
+  mapInstance.addLayer({id:'analysis-zones-outline',type:'line',source:'analysis-zones',paint:{'line-color':'#ff382e','line-width':2.5}});
+ }else mapInstance.getSource('analysis-zones').setData(zoneFeatureCollection());
+}
+function updateAnalysisZoneSource(){ensureAnalysisZoneLayers();if(mapInstance&&mapInstance.getSource('analysis-zones'))mapInstance.getSource('analysis-zones').setData(zoneFeatureCollection());}
+function refreshAnalysisZoneList(){const host=document.getElementById('analysisZoneList');if(!host)return;if(!analysisZones.length){host.textContent='Пока ни одной зоны не отмечено.';return;}host.innerHTML=analysisZones.map((z,i)=>'<div style="padding:6px 0;border-top:1px solid #554235">'+(i+1)+'. <b>'+esc(z.name||(z.type==='churches'?'Церковь / часовня':'Возможное поселение'))+'</b> · '+(z.type==='churches'?'churches':'settlements')+'</div>').join('');}
+function setZoneDrawMode(enabled){zoneDrawEnabled=enabled;zoneStart=null;zonePreview=null;document.getElementById('modernMap')?.classList.toggle('analysis-drawing',enabled);if(mapInstance){if(enabled)mapInstance.dragPan.disable();else mapInstance.dragPan.enable();}updateAnalysisZoneSource();setAnalysisZoneStatus(enabled?'Режим выделения включён. Зажми левую кнопку мыши и протяни прямоугольник по карте.':'Режим выделения выключен.');}
+function initAnalysisZoneTools(){
+ loadAnalysisZones();refreshAnalysisZoneList();
+ document.getElementById('startZoneDraw')?.addEventListener('click',()=>{if(!mapInstance||!historicLoaded){setAnalysisZoneStatus('Сначала дождись загрузки спутниковой карты.');return;}setZoneDrawMode(true);});
+ document.getElementById('cancelZoneDraw')?.addEventListener('click',()=>setZoneDrawMode(false));
+ document.getElementById('clearAnalysisZones')?.addEventListener('click',()=>{analysisZones=[];saveAnalysisZones();updateAnalysisZoneSource();refreshAnalysisZoneList();setAnalysisZoneStatus('Все зоны очищены.');});
+ mapInstance.on('mousedown',e=>{if(!zoneDrawEnabled||e.originalEvent.button!==0)return;zoneStart=e.lngLat;zonePreview=rectangleFeature(zoneStart,zoneStart,{preview:true});updateAnalysisZoneSource();});
+ mapInstance.on('mousemove',e=>{if(!zoneDrawEnabled||!zoneStart)return;zonePreview=rectangleFeature(zoneStart,e.lngLat,{preview:true});updateAnalysisZoneSource();});
+ mapInstance.on('mouseup',e=>{
+  if(!zoneDrawEnabled||!zoneStart)return;
+  const dx=Math.abs(e.lngLat.lng-zoneStart.lng),dy=Math.abs(e.lngLat.lat-zoneStart.lat);
+  if(dx<0.00005||dy<0.00005){zonePreview=null;updateAnalysisZoneSource();setAnalysisZoneStatus('Область слишком маленькая. Выдели прямоугольник побольше.');return;}
+  const type=document.getElementById('analysisZoneType').value,name=document.getElementById('analysisZoneName').value.trim();
+  analysisZones.push({id:'zone-'+Date.now(),type,name,createdAt:new Date().toISOString(),feature:rectangleFeature(zoneStart,e.lngLat,{type,name,source:'manual-selection'})});
+  zoneStart=null;zonePreview=null;saveAnalysisZones();updateAnalysisZoneSource();refreshAnalysisZoneList();setZoneDrawMode(false);
+  setAnalysisZoneStatus('Зона добавлена и сохранена локально. Это ручная разметка, не результат распознавания ИИ.');
+ });
+ mapInstance.on('styledata',()=>{if(mapInstance&&mapInstance.isStyleLoaded())ensureAnalysisZoneLayers();});
+}
 function initModernMap(){
   if(mapInstance || !window.maplibregl) return;
   mapInstance=new maplibregl.Map({container:'modernMap',style:'https://tiles.openfreemap.org/styles/liberty',center:[35.28,54.32],zoom:8,attributionControl:true});
@@ -437,6 +502,7 @@ function initModernMap(){
     // Keep major roads visible above the satellite layer as part of the hybrid view.
     layers.filter(l=>l.type==='line'&&/(road|transport|highway|rail|bridge|tunnel|ferry)/i.test(l.id)).forEach(l=>{try{mapInstance.moveLayer(l.id);}catch(e){}});
     historicLoaded=true;document.getElementById('mapStatus').textContent='Гибридная карта загружена: спутник, подписи и дороги. Можно открыть карту Мещовского уезда.';
+    initAnalysisZoneTools();ensureAnalysisZoneLayers();
   });
   mapInstance.on('error',()=>{document.getElementById('mapStatus').textContent='Не удалось загрузить современную карту. Для офлайн-режима её нужно заранее скачать в мобильной версии приложения.';});
 }
