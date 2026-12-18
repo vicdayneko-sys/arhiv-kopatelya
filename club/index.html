@@ -110,24 +110,6 @@ button,[role=button]{-webkit-appearance:none}
 </section>
 <section class="section" id="maps">
 <div class="hero"><h2>Исторические карты</h2><p>Открывай исторические карты поверх спутниковой подложки, сравнивай дороги и поселения. Прозрачность слоя регулируется ползунком.</p></div>
-<div class="card" style="border-color:#b58a4d">
-  <div class="row" style="align-items:center">
-    <div><h3 style="margin:0">Тверская губерния · карта Менде, 1853</h3><p class="muted" style="margin:6px 0 0">Геопривязанный исторический слой в нашей карте.</p></div>
-    <span class="tag">Встроенная карта</span>
-  </div>
-  <p class="small" style="margin-top:10px">Карта не открывает сторонний просмотрщик. Сохрани её в каталог приложения, затем открывай на общей спутниковой подложке.</p>
-  <div class="actions"><button class="btn primary" type="button" onclick="saveTverHistoricMap()">Сохранить карту</button><button class="btn" type="button" onclick="openTverHistoricMap()">Открыть на нашей карте</button></div>
-  <p class="small" id="tverLayerStatus">Карта ещё не открыта.</p>
-</div>
-<div class="card" style="border-color:#b58a4d">
-  <div class="row" style="align-items:center">
-    <div><h3 style="margin:0">Ростов-на-Дону · план 1902 года</h3><p class="muted" style="margin:6px 0 0">Исторический план для открытия на нашей карте.</p></div>
-    <span class="tag">Каталог карт</span>
-  </div>
-  <p class="small" style="margin-top:10px">Сначала сохрани план в память приложения. Затем он появится в списке «Мои скачанные карты» и будет открываться на спутниковой подложке.</p>
-  <div class="actions"><button class="btn primary" type="button" onclick="saveRostov1902Map()">Сохранить карту</button><button class="btn" type="button" onclick="openRostov1902Map()">Открыть на нашей карте</button></div>
-  <p class="small" id="rostovLayerStatus">План пока не сохранён.</p>
-</div>
 <div class="card">
   <div class="row" style="align-items:center"><div><h3 style="margin:0">Спутниковая подложка</h3><p class="muted" style="margin:6px 0 0">Гибрид: спутниковые снимки с подписями и дорогами.</p></div><div class="fit"><span class="tag">Основа карты</span></div></div>
   <div id="modernMap" aria-label="Спутниковая карта"></div>
@@ -173,6 +155,20 @@ button,[role=button]{-webkit-appearance:none}
     <span class="tag">Цельная историческая карта</span><span class="tag">Изображение 1853 × 2048 px</span>
     <p class="muted">Карта встроена в приложение. Нажми кнопку, чтобы сохранить её в локальной памяти браузера и открыть поверх спутниковой подложки.</p>
     <div class="actions"><button class="btn primary" onclick="downloadMeshchovskMap()">Сохранить и открыть карту</button></div>
+  </div>
+  <div class="coin" style="margin:12px 0 14px">
+    <div class="nom">Тверская губерния · карта Менде, 1853</div>
+    <span class="tag">Геопривязанный слой</span>
+    <p class="muted">Сохрани карту в память приложения. После сохранения она появится в списке скачанных карт и будет открываться на общей карте.</p>
+    <div class="actions"><button class="btn primary" type="button" onclick="saveTverHistoricMap()">Сохранить карту</button><button class="btn" type="button" onclick="openTverHistoricMap()">Открыть на карте</button></div>
+    <p class="small" id="tverLayerStatus">Карта ещё не сохранена.</p>
+  </div>
+  <div class="coin" style="margin:12px 0 14px">
+    <div class="nom">Ростов-на-Дону · план 1902 года</div>
+    <span class="tag">Исторический план</span>
+    <p class="muted">Сохрани скан в память приложения. После этого он появится в списке скачанных карт и будет открываться на общей карте.</p>
+    <div class="actions"><button class="btn primary" type="button" onclick="saveRostov1902Map()">Сохранить карту</button><button class="btn" type="button" onclick="openRostov1902Map()">Открыть на карте</button></div>
+    <p class="small" id="rostovLayerStatus">План пока не сохранён.</p>
   </div>
   <div id="historicCatalog" class="coinlist"></div>
 </div>
