@@ -96,16 +96,16 @@ button,[role=button]{-webkit-appearance:none}
 <div class="panel" style="margin-top:17px"><h2>Быстрый доступ</h2><p class="sub">Выбери нужный раздел в верхней панели.</p><div class="row"><button data-go="maps">Открыть карты</button><button data-go="catalog">Открыть каталог</button><button data-go="journal">Добавить находку</button></div></div>
 <div class="panel" id="proMembership" style="margin-top:17px;border-color:#a98249;background:linear-gradient(130deg,#302419,#1b1712)">
  <div class="row" style="align-items:flex-start">
-  <div><span class="tag" style="background:#5b4325;color:#ffe4a8">ПЛАН PRO · ПРЕДЛОЖЕНИЕ</span><h2 style="margin-top:10px">Архив Копателя PRO</h2><p class="sub">Больше возможностей для серьёзных исторических исследований.</p></div>
-  <div style="text-align:right"><div class="stat">149 ₽</div><span class="small">в месяц</span></div>
+  <div><span class="tag" style="background:#5b4325;color:#ffe4a8">СКОРО · НОВЫЕ ВОЗМОЖНОСТИ</span><h2 style="margin-top:10px">Архив Копателя PRO</h2><p class="sub">Дополнительные инструменты для расширенных исторических исследований.</p></div>
+  <div style="text-align:right"><div class="stat">149 ₽</div><span class="small">в месяц · планируемая цена</span></div>
  </div>
  <div class="grid">
-  <div class="tile"><h3>7 дней бесплатно</h3><p>Пробный период после запуска регистрации и платёжной системы.</p></div>
-  <div class="tile"><h3>Расширенные исследования</h3><p>Планируемые дополнительные лимиты ИИ-поиска и функции для работы с архивными источниками.</p></div>
-  <div class="tile"><h3>Исторические материалы</h3><p>Расширенный доступ к новым подборкам карт и справочников по мере их добавления.</p></div>
-  <div class="tile"><h3>Экспорт и отчёты</h3><p>Дополнительные инструменты сохранения и оформления результатов исследований.</p></div>
+  <div class="tile"><h3>Сейчас бесплатно</h3><p>Пока PRO не запущен, пользоваться доступными функциями сайта можно бесплатно.</p></div>
+  <div class="tile"><h3>Расширенные исследования</h3><p>Дополнительные возможности ИИ-поиска и инструменты для работы с архивными источниками.</p></div>
+  <div class="tile"><h3>Исторические материалы</h3><p>Расширенные подборки исторических карт, справочников и материалов.</p></div>
+  <div class="tile"><h3>Экспорт и отчёты</h3><p>Дополнительные инструменты сохранения, экспорта и оформления результатов исследований.</p></div>
  </div>
- <div class="notice"><b>Оплата пока не подключена.</b> Этот блок показывает будущий тариф, но не запускает пробный период и не списывает деньги. Для реального оформления понадобятся защищённая учётная запись, серверная проверка подписки и платёжный провайдер. Условия продления и отмены будут показаны до оплаты.</div>
+ <div class="notice"><b>PRO ещё не запущен.</b> Цена 149 ₽ в месяц предварительная. Оплата, подписка и пробный период пока не подключены. До официального запуска все доступные функции остаются бесплатными. Состав возможностей и условия подписки будут опубликованы заранее.</div>
 </div>
 </section>
 <section class="section" id="maps">
@@ -158,10 +158,11 @@ button,[role=button]{-webkit-appearance:none}
   </div>
   <div class="coin" style="margin:12px 0 14px">
     <div class="nom">Тверская губерния · карта Менде, 1853</div>
-    <span class="tag">Геопривязанный слой</span>
-    <p class="muted">Сохрани карту в память приложения. После сохранения она появится в списке скачанных карт и будет открываться на общей карте.</p>
-    <div class="actions"><button class="btn primary" type="button" onclick="saveTverHistoricMap()">Сохранить карту</button><button class="btn" type="button" onclick="openTverHistoricMap()">Открыть на карте</button></div>
-    <p class="small" id="tverLayerStatus">Карта ещё не сохранена.</p>
+    <span class="tag">Готовится к подключению</span>
+    <p class="muted">Готовим наложение полной карты Менде на спутниковую подложку. Сохраним оригинальные надписи и водяные знаки, проверим географическую привязку и работу на разных масштабах.</p>
+    <div class="actions"><button class="btn primary" type="button" disabled title="Карта появится после завершения проверки">Скоро на карте</button></div>
+    <p class="small" id="tverLayerStatus">Подготавливаем серверную выдачу тайлов. После проверки карта появится сначала на сайте, затем в приложении.</p>
+    <p class="small">Привязка: <a href="https://etomesto.com/map-tver_mende/?x=35.314&amp;y=57.262" target="_blank" rel="noopener">Это Место (etomesto.com)</a>.</p>
   </div>
   <div class="coin" style="margin:12px 0 14px">
     <div class="nom">Ростов-на-Дону · план 1902 года</div>
