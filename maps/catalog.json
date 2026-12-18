@@ -12,8 +12,8 @@
       "minZoom": 9,
       "maxZoom": 13,
       "attribution": "Привязка: etomesto.com",
-      "assetUrl": null,
-      "status": "preparing"
+      "assetUrl": "https://huggingface.co/datasets/Vik123456789777/arhiv-kopatelya-maps/resolve/main/mende-tver.sqlitedb?download=true",
+      "status": "ready"
     }
   ]
 }
