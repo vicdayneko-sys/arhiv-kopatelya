@@ -513,4 +513,31 @@ let mapUrl=null;document.getElementById('mapFile').addEventListener('change',e=>
 document.getElementById('clearMap').addEventListener('click',()=>{if(mapUrl)URL.revokeObjectURL(mapUrl);mapUrl=null;document.getElementById('mapFile').value='';document.getElementById('mapInfo').textContent='Файл не выбран';document.getElementById('mapView').innerHTML='<div><div style="font-size:42px">⌖</div><b>Область просмотра карты</b><p>Выбери изображение карты со своего устройства.</p></div>';});
 if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
+
+<!-- Telegram Mini App support: works in Telegram and remains harmless in a regular browser. -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function(){
+  const tg=window.Telegram&&window.Telegram.WebApp;
+  if(!tg)return;
+  try{
+    tg.ready();
+    tg.expand();
+    document.documentElement.classList.add('telegram-mini-app');
+    document.documentElement.style.setProperty('--tg-viewport-height',(tg.viewportStableHeight||tg.viewportHeight||window.innerHeight)+'px');
+    if(tg.themeParams&&tg.themeParams.bg_color){
+      document.documentElement.style.setProperty('--telegram-bg',tg.themeParams.bg_color);
+    }
+    if(tg.safeAreaInset){
+      document.documentElement.style.setProperty('--tg-safe-top',(tg.safeAreaInset.top||0)+'px');
+      document.documentElement.style.setProperty('--tg-safe-bottom',(tg.safeAreaInset.bottom||0)+'px');
+    }
+    tg.setHeaderColor('#17130f');
+    tg.setBackgroundColor('#14110e');
+    if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();
+    window.addEventListener('resize',()=>document.documentElement.style.setProperty('--tg-viewport-height',(tg.viewportStableHeight||tg.viewportHeight||window.innerHeight)+'px'));
+  }catch(e){console.warn('Telegram Mini App initialization:',e);}
+})();
+</script>
+
 </body></html>
