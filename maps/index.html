@@ -23,7 +23,7 @@ footer{text-align:center;border-top:1px solid var(--line);padding:22px;color:#9e
 <section class="hero"><div class="kicker">ЕДИНЫЙ КАТАЛОГ ДЛЯ САЙТА И ПРИЛОЖЕНИЙ</div><h1>Исторические карты</h1><p>Загружай карты на устройство, сохраняй их для работы без интернета и открывай прямо в приложении «Архив Копателя».</p></section>
 <section class="map" id="mende">
 <div class="kicker">ПЕРВАЯ КАРТА</div><h2>Карта Менде · Тверская губерния, 1853 год</h2>
-<p>Исторический слой с сохранением исходных подписей и водяных знаков. После подготовки файла его можно будет скачать и хранить на устройстве.</p>
+<p>Загрузи исходную карту на устройство. В Android и Windows приложение сохранит файл в собственное хранилище и покажет ход загрузки.</p>
 <div class="meta"><span class="tag">27 417 тайлов</span><span class="tag">Приблизительно 199 МБ</span><span class="tag">Масштабы 9–13</span><span class="tag">Офлайн-доступ</span></div>
 <div class="progress" aria-label="Ход загрузки"><div class="bar" id="bar"></div></div>
 <div class="row"><div class="status" id="status">Файл карты подключается к каталогу. Загрузка пока недоступна.</div><button id="download" disabled>Скачать карту</button></div>
@@ -45,17 +45,33 @@ async function init(){
 async function downloadMap(map){
  button.disabled=true;bar.style.width='0%';statusEl.textContent='Подключение к файлу…';
  try{
-  const response=await fetch(map.assetUrl);if(!response.ok)throw new Error('Сервер вернул '+response.status);
-  const total=Number(response.headers.get('content-length'))||map.bytes||0;
-  if(!response.body)throw new Error('Браузер не поддерживает потоковую загрузку');
-  const reader=response.body.getReader(),chunks=[];let received=0;
-  while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);received+=value.length;
-   if(total){const pct=Math.min(100,received/total*100);bar.style.width=pct.toFixed(1)+'%';statusEl.textContent='Загружено '+(received/1048576).toFixed(1)+' МБ из '+(total/1048576).toFixed(1)+' МБ · '+pct.toFixed(0)+'%';}
+  if(window.ArhivMapsAndroid){
+   const id=window.ArhivMapsAndroid.startDownload(map.assetUrl,map.fileName);
+   if(!id)throw new Error('Android не принял загрузку. Проверь адрес файла.');
+   statusEl.textContent='Загрузка выполняется в приложении Android…';
+   const timer=setInterval(()=>{
+    try{
+     const state=JSON.parse(window.ArhivMapsAndroid.getDownloadState(id));
+     const pct=Number(state.percent)||0;bar.style.width=pct+'%';
+     if(state.total>0)statusEl.textContent='Загружено '+(state.downloaded/1048576).toFixed(1)+' из '+(state.total/1048576).toFixed(1)+' МБ · '+pct.toFixed(0)+'%';
+     if(state.status==='complete'){clearInterval(timer);bar.style.width='100%';statusEl.textContent='Карта скачана и сохранена в памяти приложения.';button.disabled=false;}
+     else if(state.status==='failed'||state.status==='missing'||state.status==='error'){clearInterval(timer);throw new Error('Загрузка завершилась с ошибкой. Код: '+(state.reason||state.status));}
+    }catch(e){clearInterval(timer);statusEl.textContent=e.message;button.disabled=false;}
+   },800);
+   return;
   }
-  const blob=new Blob(chunks,{type:'application/octet-stream'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=map.fileName;a.click();URL.revokeObjectURL(url);
-  statusEl.textContent='Загрузка завершена. Файл сохранён через браузер. Добавление карты в офлайн-хранилище приложения будет следующим этапом.';
-  bar.style.width='100%';
- }catch(e){statusEl.textContent='Не удалось скачать карту: '+e.message+'. Проверь доступность файла и разрешение сервера на загрузку.';button.disabled=false;}
+  if(window.ArhivMapsDesktop){
+   const stop=window.ArhivMapsDesktop.onProgress(p=>{
+    const pct=Number(p.percent)||0;bar.style.width=pct+'%';
+    statusEl.textContent='Загружено '+(p.received/1048576).toFixed(1)+' МБ'+(p.total?' из '+(p.total/1048576).toFixed(1)+' МБ':'')+' · '+pct.toFixed(0)+'%';
+   });
+   const result=await window.ArhivMapsDesktop.startDownload(map.assetUrl,map.fileName);stop();
+   bar.style.width='100%';statusEl.textContent='Карта сохранена в хранилище приложения Windows ('+(result.bytes/1048576).toFixed(1)+' МБ).';button.disabled=false;return;
+  }
+  const a=document.createElement('a');a.href=map.assetUrl;a.download=map.fileName;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  statusEl.textContent='Браузер начал загрузку файла. Прогресс отображается в панели загрузок браузера.';
+  button.disabled=false;
+ }catch(e){statusEl.textContent='Не удалось скачать карту: '+e.message;button.disabled=false;}
 }
 init();
 </script>
