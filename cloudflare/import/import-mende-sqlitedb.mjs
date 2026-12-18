@@ -1,6 +1,5 @@
 import Database from "better-sqlite3";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
-import { createReadStream } from "node:fs";
 
 const dbPath = process.argv[2];
 if (!dbPath) {
