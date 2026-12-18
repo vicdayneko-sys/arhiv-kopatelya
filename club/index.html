@@ -158,7 +158,7 @@ button,[role=button]{-webkit-appearance:none}
   </div>
   <div class="coin" style="margin:12px 0 14px">
     <div class="nom">Тверская губерния · карта Менде, 1853</div>
-    <span class="tag">Подготовка слоя завершена</span>
+    <span class="tag">Слой подготовлен к подключению</span>
     <p class="muted">Полная карта Менде 1853 года подготовлена для наложения на спутниковую подложку. Оригинальные надписи и водяные знаки сохраняются.</p>
     <div class="actions"><button class="btn primary" type="button" onclick="openTverHistoricMap()">Открыть на карте</button><button class="btn" type="button" onclick="saveTverHistoricMap()">Сохранить в каталог</button></div>
     <p class="small" id="tverLayerStatus">Подключается серверное хранилище тайлов. Карта станет доступна после публикации адреса хранилища.</p>
@@ -416,7 +416,7 @@ async function downloadSheet(id){
 let activeImageUrl=null;
 async function openStoredMap(id){
  try{const db=await openMapsDB();const tx=db.transaction('maps','readonly');const req=tx.objectStore('maps').get(id);req.onsuccess=async()=>{const m=req.result;if(!m){alert('Карта не найдена в памяти устройства.');return;}
-   if(m.kind==='arcgis-tver'){openTverHistoricMap();return;}
+   if(m.kind==='arcgis-tver'||m.kind==='r2-tile-layer'){openTverHistoricMap();return;}
    if(!m.blob){alert('Файл карты не найден в локальном хранилище.');return;}
    if(activeImageUrl)URL.revokeObjectURL(activeImageUrl);activeImageUrl=URL.createObjectURL(m.blob);activeHistoricMap={...m,name:m.name,imageUrl:activeImageUrl};if(!mapInstance){openTab('maps');initModernMap();}if(historicLoaded)loadHistoricLayer(activeHistoricMap);else document.getElementById('mapStatus').textContent='Карта выбрана. Дождись загрузки спутниковой подложки.';
  };}
