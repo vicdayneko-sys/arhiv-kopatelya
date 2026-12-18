@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17130f">
+<title>Архив Копателя | Библиотека карт</title>
+<style>
+:root{color-scheme:dark;--bg:#15110d;--panel:#241c15;--line:#5b452d;--gold:#e5c27b;--text:#f5eee3;--muted:#c0b29e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#49321e,#17120e 55%);color:var(--text);font:15px/1.55 system-ui, sans-serif}
+header{border-bottom:1px solid var(--line);background:#17130fe8;padding:18px 0}.wrap{width:min(980px,calc(100% - 28px));margin:auto}.brand{color:var(--gold);font:700 19px Georgia,serif;letter-spacing:.04em}
+main{padding:38px 0 70px}.hero,.map{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#2c231b,#1d1711);padding:24px;margin-bottom:16px}
+.kicker{font-size:11px;letter-spacing:.18em;color:var(--gold);font-weight:800}.hero h1{font:700 clamp(30px,5vw,44px)/1.1 Georgia,serif;margin:10px 0}.hero p,.map p{color:var(--muted)}
+.map h2{color:var(--gold);font:700 24px Georgia,serif;margin:0 0 5px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tag{border:1px solid #765c38;border-radius:20px;padding:4px 10px;color:#e8d6b7;font-size:12px}
+button{border:0;border-radius:10px;background:linear-gradient(135deg,#f0d58f,#c69a4d);padding:12px 18px;font-weight:800;color:#281d13;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+.progress{height:12px;border-radius:20px;background:#120e0b;border:1px solid #60482e;overflow:hidden;margin:12px 0}.bar{height:100%;width:0;background:linear-gradient(90deg,#c69a4d,#f0d58f);transition:width .15s}
+.status{color:var(--muted);font-size:13px;min-height:22px}.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+footer{text-align:center;border-top:1px solid var(--line);padding:22px;color:#9e907c;font-size:12px}a{color:var(--gold)}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand">⌖ АРХИВ КОПАТЕЛЯ · БИБЛИОТЕКА КАРТ</div></div></header>
+<main class="wrap">
+<section class="hero"><div class="kicker">ЕДИНЫЙ КАТАЛОГ ДЛЯ САЙТА И ПРИЛОЖЕНИЙ</div><h1>Исторические карты</h1><p>Загружай карты на устройство, сохраняй их для работы без интернета и открывай прямо в приложении «Архив Копателя».</p></section>
+<section class="map" id="mende">
+<div class="kicker">ПЕРВАЯ КАРТА</div><h2>Карта Менде · Тверская губерния, 1853 год</h2>
+<p>Исторический слой с сохранением исходных подписей и водяных знаков. После подготовки файла его можно будет скачать и хранить на устройстве.</p>
+<div class="meta"><span class="tag">27 417 тайлов</span><span class="tag">Приблизительно 199 МБ</span><span class="tag">Масштабы 9–13</span><span class="tag">Офлайн-доступ</span></div>
+<div class="progress" aria-label="Ход загрузки"><div class="bar" id="bar"></div></div>
+<div class="row"><div class="status" id="status">Файл карты подключается к каталогу. Загрузка пока недоступна.</div><button id="download" disabled>Скачать карту</button></div>
+</section>
+<section class="map"><h2>Как это будет работать</h2><p>Каталог сообщает приложению, какие карты доступны и где лежат их файлы. Приложение показывает ход загрузки, проверяет целостность файла, сохраняет его локально и добавляет карту в список установленных.</p></section>
+</main>
+<footer class="wrap">Архив Копателя · Каталог карт · Карты и данные не загружаются автоматически.</footer>
+<script>
+const CATALOG_URL='./catalog.json';
+const statusEl=document.getElementById('status'),button=document.getElementById('download'),bar=document.getElementById('bar');
+async function init(){
+ try{
+  const r=await fetch(CATALOG_URL,{cache:'no-store'});if(!r.ok)throw new Error('Каталог недоступен');
+  const catalog=await r.json();const map=catalog.maps.find(x=>x.id==='mende-tver-1853');
+  if(!map)throw new Error('Карта не найдена в каталоге');
+  if(map.assetUrl){button.disabled=false;statusEl.textContent='Файл готов к загрузке. Размер: '+map.sizeLabel;button.onclick=()=>downloadMap(map);}
+ }catch(e){statusEl.textContent='Каталог загружен частично: '+e.message;}
+}
+async function downloadMap(map){
+ button.disabled=true;bar.style.width='0%';statusEl.textContent='Подключение к файлу…';
+ try{
+  const response=await fetch(map.assetUrl);if(!response.ok)throw new Error('Сервер вернул '+response.status);
+  const total=Number(response.headers.get('content-length'))||map.bytes||0;
+  if(!response.body)throw new Error('Браузер не поддерживает потоковую загрузку');
+  const reader=response.body.getReader(),chunks=[];let received=0;
+  while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);received+=value.length;
+   if(total){const pct=Math.min(100,received/total*100);bar.style.width=pct.toFixed(1)+'%';statusEl.textContent='Загружено '+(received/1048576).toFixed(1)+' МБ из '+(total/1048576).toFixed(1)+' МБ · '+pct.toFixed(0)+'%';}
+  }
+  const blob=new Blob(chunks,{type:'application/octet-stream'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=map.fileName;a.click();URL.revokeObjectURL(url);
+  statusEl.textContent='Загрузка завершена. Файл сохранён через браузер. Добавление карты в офлайн-хранилище приложения будет следующим этапом.';
+  bar.style.width='100%';
+ }catch(e){statusEl.textContent='Не удалось скачать карту: '+e.message+'. Проверь доступность файла и разрешение сервера на загрузку.';button.disabled=false;}
+}
+init();
+</script>
+</body></html>
