@@ -123,7 +123,7 @@ app.whenReady().then(() => {
       if (url.hostname !== 'tiles') return new Response('', { status: 404 });
       const parts = url.pathname.split('/').filter(Boolean);
       if (parts.length !== 3) return new Response('', { status: 404 });
-      const z = Number(parts[0]), x = Number(parts[1]), y = Number(parts[2].replace(/\\.jpg$/i, ''));
+      const z = Number(parts[0]), x = Number(parts[1]), y = Number(parts[2].replace(/\.jpg$/i, ''));
       if (![z, x, y].every(Number.isInteger) || z < 9 || z > 13 || x < 0 || y < 0) return new Response('', { status: 404 });
       const db = getMendeDb();
       if (!db) return new Response('', { status: 404 });
