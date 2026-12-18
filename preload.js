@@ -7,5 +7,6 @@ contextBridge.exposeInMainWorld('ArhivMapsDesktop', {
     ipcRenderer.on('maps:download-progress', listener);
     return () => ipcRenderer.removeListener('maps:download-progress', listener);
   },
-  listInstalled: () => ipcRenderer.invoke('maps:list-installed')
+  listInstalled: () => ipcRenderer.invoke('maps:list-installed'),
+  getMendeStatus: () => ipcRenderer.invoke('mende:get-status')
 });
