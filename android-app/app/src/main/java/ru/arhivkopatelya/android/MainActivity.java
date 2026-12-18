@@ -37,6 +37,8 @@ public class MainActivity extends Activity {
     private ProgressBar progress;
     private ValueCallback<Uri[]> fileCallback;
     private DownloadManager downloadManager;
+    private SQLiteDatabase mendeDatabase;
+    private String mendeDatabasePath;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -91,13 +93,12 @@ public class MainActivity extends Activity {
                             int storedZ = 17 - z;
                             File dbFile = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "mende-tver.sqlitedb");
                             if (dbFile.isFile()) {
-                                SQLiteDatabase db = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+                                SQLiteDatabase db = getMendeDatabase(dbFile);
                                 Cursor tile = db.rawQuery("SELECT image FROM tiles WHERE x=? AND y=? AND z=? AND s=0 LIMIT 1",
                                         new String[]{String.valueOf(x), String.valueOf(y), String.valueOf(storedZ)});
                                 byte[] bytes = null;
                                 if (tile.moveToFirst()) bytes = tile.getBlob(0);
                                 tile.close();
-                                db.close();
                                 if (bytes != null) return new WebResourceResponse("image/jpeg", null, new ByteArrayInputStream(bytes));
                             }
                         }
@@ -151,6 +152,15 @@ public class MainActivity extends Activity {
         });
         if (savedInstanceState != null) webView.restoreState(savedInstanceState);
         else webView.loadUrl(APP_URL);
+    }
+
+    private synchronized SQLiteDatabase getMendeDatabase(File file) {
+        if (mendeDatabase == null || !file.getAbsolutePath().equals(mendeDatabasePath) || !mendeDatabase.isOpen()) {
+            if (mendeDatabase != null && mendeDatabase.isOpen()) mendeDatabase.close();
+            mendeDatabase = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+            mendeDatabasePath = file.getAbsolutePath();
+        }
+        return mendeDatabase;
     }
 
     private class MapDownloadBridge {
@@ -248,6 +258,8 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         if (fileCallback != null) fileCallback.onReceiveValue(null);
         if (webView != null) { webView.stopLoading(); webView.destroy(); }
+        if (mendeDatabase != null && mendeDatabase.isOpen()) mendeDatabase.close();
+        mendeDatabase = null;
         super.onDestroy();
     }
 }
