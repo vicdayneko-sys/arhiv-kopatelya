@@ -1,0 +1,7 @@
+name = "arhiv-kopatelya-mende-tiles"
+main = "mende-worker.js"
+compatibility_date = "2026-12-18"
+
+[[r2_buckets]]
+binding = "MENDE_TILES"
+bucket_name = "mende-tiles"
