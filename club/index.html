@@ -454,8 +454,11 @@ async function getTverLayerInfo(){
  const layers=collectArcGisLayers(data.operationalLayers);
  const candidates=layers.map(layer=>{
   const raw=String(layer.url||'').replace(/\\/$/,'');
-  const match=raw.match(/^(https?:\\/\\/.*?\\/(?:MapServer|ImageServer|FeatureServer))(?:\\/\\d+)?$/i);
-  return match?{layer,serviceUrl:match[1],kind:match[1].match(/(MapServer|ImageServer|FeatureServer)$/i)[1].toLowerCase()}:null;
+  const segments=raw.split('/');
+  const pos=segments.findIndex(s=>['mapserver','imageserver','featureserver'].includes(s.toLowerCase()));
+  if(pos<0)return null;
+  const kind=segments[pos].toLowerCase();
+  return {layer,serviceUrl:segments.slice(0,pos+1).join('/'),kind};
  }).filter(Boolean);
  const selected=candidates.find(x=>x.kind==='mapserver'||x.kind==='imageserver');
  if(!selected){
@@ -514,9 +517,11 @@ async function openTverHistoricMap(){
    if(sw&&ne&&sw.every(Number.isFinite)&&ne.every(Number.isFinite))mapInstance.fitBounds([sw,ne],{padding:35,duration:900});
   }
   applyTverLayerShift();
-  status.textContent='Слой Менде подключён. Если изображение не появилось, проверь доступность сервиса ArcGIS и сообщения карты ниже.';
-  const checkSource=mapInstance.getSource(sourceId);
-  if(checkSource&&typeof checkSource.on==='function')checkSource.on('error',e=>{status.textContent='Ошибка загрузки тайлов ArcGIS: '+(e.error?.message||'сервер не вернул изображение.');});
+  status.textContent='Запрос карты отправлен. Ожидаем изображение от ArcGIS…';
+  mapInstance.once('idle',()=>{if(mapInstance.getSource(sourceId))status.textContent='Слой Менде подключён. Если его не видно, проверьте масштаб и прозрачность.';});
+  mapInstance.on('error',e=>{
+   if(e&&e.sourceId===sourceId)status.textContent='ArcGIS не отдал изображение: '+(e.error&&e.error.message?e.error.message:'ошибка тайла или CORS.');
+  });
  }catch(e){
   status.textContent='Ошибка карты Менде: '+(e&&e.message?e.message:String(e));
   console.error('Tver Mende map load failed:',e);
