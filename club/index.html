@@ -158,10 +158,10 @@ button,[role=button]{-webkit-appearance:none}
   </div>
   <div class="coin" style="margin:12px 0 14px">
     <div class="nom">Тверская губерния · карта Менде, 1853</div>
-    <span class="tag">Готовится к подключению</span>
-    <p class="muted">Готовим наложение полной карты Менде на спутниковую подложку. Сохраним оригинальные надписи и водяные знаки, проверим географическую привязку и работу на разных масштабах.</p>
-    <div class="actions"><button class="btn primary" type="button" disabled title="Карта появится после завершения проверки">Скоро на карте</button></div>
-    <p class="small" id="tverLayerStatus">Подготавливаем серверную выдачу тайлов. После проверки карта появится сначала на сайте, затем в приложении.</p>
+    <span class="tag">Подготовка слоя завершена</span>
+    <p class="muted">Полная карта Менде 1853 года подготовлена для наложения на спутниковую подложку. Оригинальные надписи и водяные знаки сохраняются.</p>
+    <div class="actions"><button class="btn primary" type="button" onclick="openTverHistoricMap()">Открыть на карте</button><button class="btn" type="button" onclick="saveTverHistoricMap()">Сохранить в каталог</button></div>
+    <p class="small" id="tverLayerStatus">Подключается серверное хранилище тайлов. Карта станет доступна после публикации адреса хранилища.</p>
     <p class="small">Привязка: <a href="https://etomesto.com/map-tver_mende/?x=35.314&amp;y=57.262" target="_blank" rel="noopener">Это Место (etomesto.com)</a>.</p>
   </div>
   <div class="coin" style="margin:12px 0 14px">
@@ -522,66 +522,49 @@ function applyTverLayerShift(){
 async function openTverHistoricMap(){
  const status=document.getElementById('tverLayerStatus');
  try{
-  openTab('maps');if(!mapInstance)initModernMap();
-  status.textContent='Шаг 1/3: подключаем спутниковую карту…';
+  openTab('maps');
+  if(!mapInstance)initModernMap();
+  status.textContent='Подключаем спутниковую карту…';
   if(!historicLoaded){await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(()=>{n++;if(historicLoaded){clearInterval(timer);resolve();}else if(n>80){clearInterval(timer);reject(new Error('Базовая карта не загрузилась за 20 секунд.'));}},250);});}
-  status.textContent='Шаг 2/3: проверяем источник карты Менде…';
-  const layer=await getTverLayerInfo();
-  const serviceUrl=layer.serviceUrl;
-  const metaResponse=await fetch(serviceUrl+'?f=json',{mode:'cors',cache:'no-store'});
-  if(!metaResponse.ok)throw new Error('Сервис исторической карты ответил HTTP '+metaResponse.status+'.');
-  const meta=await metaResponse.json();
-  if(meta.error)throw new Error('Сервис ArcGIS: '+(meta.error.message||'ошибка метаданных')+(meta.error.details?' · '+meta.error.details.join('; '):''));
-  const sourceId='tver-mende-1853-source',layerId='tver-mende-1853-layer';
-  let tileUrl,sourceOptions={type:'raster',tileSize:256};
-  if(layer.serviceKind==='mapserver'){
-   const tileInfo=meta.tileInfo;
-   const tileWkid=tileInfo&&(tileInfo.spatialReference?.latestWkid||tileInfo.spatialReference?.wkid);
-   if(meta.singleFusedMapCache===true&&tileInfo&&[3857,102100].includes(tileWkid)){
-    tileUrl=serviceUrl+'/tile/{z}/{y}/{x}';
-    const levels=(tileInfo.lods||[]).map(x=>Number(x.level)).filter(Number.isFinite);
-    sourceOptions.tileSize=Number(tileInfo.cols)||256;
-    if(levels.length){sourceOptions.minzoom=Math.min(...levels);sourceOptions.maxzoom=Math.max(...levels);}
-    sourceOptions.scheme='xyz';
-   }else{
-    tileUrl=serviceUrl+'/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image';
-   }
-  }else if(layer.serviceKind==='imageserver'){
-   tileUrl=serviceUrl+'/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&pixelType=U8&f=image';
-  }else{
-   throw new Error('Для этого источника нужен MapServer или ImageServer.');
+  const tileTemplate=String(window.TVER_MENDE_TILE_URL||'').trim();
+  if(!tileTemplate){
+   status.textContent='Слой подготовлен. Остался последний этап: подключить хранилище тайлов Cloudflare R2 и указать адрес Worker в club/mende-config.js.';
+   return;
   }
-  sourceOptions.tiles=[tileUrl];
-  status.textContent='Шаг 3/3: добавляем геопривязанный слой в карту…';
-  if(mapInstance.getLayer('historic-raster'))mapInstance.setLayoutProperty('historic-raster','visibility','none');
+  if(!/^https:\/\//i.test(tileTemplate)||!tileTemplate.includes('{z}')||!tileTemplate.includes('{x}')||!tileTemplate.includes('{y}')){
+   throw new Error('В club/mende-config.js указан неверный шаблон тайлов. Нужны HTTPS и {z}/{x}/{y}.');
+  }
+  const sourceId='tver-mende-1853-source',layerId='tver-mende-1853-layer';
+  status.textContent='Добавляем тайлы карты Менде…';
   if(mapInstance.getLayer(layerId))mapInstance.removeLayer(layerId);
   if(mapInstance.getSource(sourceId))mapInstance.removeSource(sourceId);
-  mapInstance.addSource(sourceId,{...sourceOptions,attribution:'Картографическая съёмка А. И. Менде, 1853'});
-  mapInstance.addLayer({id:layerId,type:'raster',source:sourceId,paint:{'raster-opacity':Number(document.getElementById('overlayOpacity').value)/100,'raster-translate':[0,0]}});
-  const ex=meta.fullExtent||meta.initialExtent;
-  if(ex&&ex.spatialReference){
-   const wkid=ex.spatialReference.latestWkid||ex.spatialReference.wkid;
-   let sw,ne;
-   if(wkid===102100||wkid===3857){
-    const toLon=x=>x/20037508.34*180;
-    const toLat=y=>Math.atan(Math.exp(y/6378137))*360/Math.PI-90;
-    sw=[toLon(ex.xmin),toLat(ex.ymin)];ne=[toLon(ex.xmax),toLat(ex.ymax)];
-   }else if(wkid===4326){sw=[ex.xmin,ex.ymin];ne=[ex.xmax,ex.ymax];}
-   if(sw&&ne&&sw.every(Number.isFinite)&&ne.every(Number.isFinite))mapInstance.fitBounds([sw,ne],{padding:35,duration:900});
-  }
+  mapInstance.addSource(sourceId,{
+   type:'raster',
+   tiles:[tileTemplate],
+   tileSize:256,
+   minzoom:9,
+   maxzoom:13,
+   scheme:'xyz',
+   attribution:'<a href="https://etomesto.com/map-tver_mende/?x=35.314&y=57.262" target="_blank" rel="noopener">Привязка: Это Место (etomesto.com)</a>'
+  });
+  mapInstance.addLayer({
+   id:layerId,
+   type:'raster',
+   source:sourceId,
+   paint:{'raster-opacity':Number(document.getElementById('overlayOpacity').value)/100}
+  });
+  mapInstance.fitBounds([[31.6845703,55.8259733],[38.4082031,58.9953112]],{padding:35,duration:900});
   applyTverLayerShift();
-  status.textContent=meta.singleFusedMapCache===true&&layer.serviceKind==='mapserver'
-   ?'Карта Менде подключена через кэшированные тайлы ArcGIS. Загружаем фрагменты…'
-   :'Запрос изображений карты Менде отправлен. Проверяем ответ ArcGIS…';
   if(window.__tverMapErrorHandler)mapInstance.off('error',window.__tverMapErrorHandler);
   window.__tverMapErrorHandler=e=>{
-   if(e&&e.sourceId===sourceId)status.textContent='Ошибка тайла карты Менде: '+(e.error&&e.error.message?e.error.message:'ArcGIS не вернул изображение. Проверьте доступность сервиса и CORS.');
+   if(e&&e.sourceId===sourceId)status.textContent='Ошибка загрузки тайла Менде: '+(e.error&&e.error.message?e.error.message:'сервер не вернул изображение. Проверьте R2 и CORS.');
   };
   mapInstance.on('error',window.__tverMapErrorHandler);
+  status.textContent='Карта Менде подключена. Проверяем загрузку тайлов…';
   if(window.__tverMapDataHandler)mapInstance.off('sourcedata',window.__tverMapDataHandler);
   window.__tverMapDataHandler=e=>{
    if(e&&e.sourceId===sourceId&&e.sourceDataType==='content'&&e.isSourceLoaded)
-    status.textContent='Данные слоя Менде получены от ArcGIS. Можно регулировать прозрачность и сдвиг.';
+    status.textContent='Тайлы карты Менде загружены. Можно регулировать прозрачность и сдвиг.';
   };
   mapInstance.on('sourcedata',window.__tverMapDataHandler);
  }catch(e){
@@ -590,7 +573,7 @@ async function openTverHistoricMap(){
  }
 }
 async function saveTverHistoricMap(){
- try{const db=await openMapsDB();await new Promise((resolve,reject)=>{const tx=db.transaction('maps','readwrite');tx.objectStore('maps').put({id:'tver-mende-1853',name:'Тверская губерния · карта Менде, 1853',kind:'arcgis-tver',sizeLabel:'геопривязанный слой'});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});await listStoredMaps();document.getElementById('tverLayerStatus').textContent='Карта сохранена в каталоге приложения. Её можно открыть из списка «Мои скачанные карты».';}catch(e){alert('Не удалось сохранить карту: '+(e.message||e));}}
+ try{const db=await openMapsDB();await new Promise((resolve,reject)=>{const tx=db.transaction('maps','readwrite');tx.objectStore('maps').put({id:'tver-mende-1853',name:'Тверская губерния · карта Менде, 1853',kind:'r2-tile-layer',sizeLabel:'геопривязанный слой'});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});await listStoredMaps();document.getElementById('tverLayerStatus').textContent='Настройки слоя Менде сохранены в каталоге приложения. Для отображения требуется интернет-соединение.';}catch(e){alert('Не удалось сохранить карту: '+(e.message||e));}}
 function getRostovImageCoordinates(){
  const centerLng=39.711,centerLat=47.222,widthKm=10.2,heightKm=7.6;
  const dx=widthKm/(111.32*Math.cos(centerLat*Math.PI/180))/2,dy=heightKm/111.32/2;
