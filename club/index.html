@@ -446,6 +446,16 @@ async function getTverLayerInfo(){
  if(!layer)throw new Error('В источнике не найден опубликованный растровый слой.');
  return layer;
 }
+function applyTverLayerShift(){
+ const layerId='tver-mende-1853-layer';
+ if(!mapInstance||!mapInstance.getLayer(layerId))return;
+ const east=Number(document.getElementById('overlayShiftEast')?.value||0);
+ const north=Number(document.getElementById('overlayShiftNorth')?.value||0);
+ const lat=mapInstance.getCenter().lat,zoom=mapInstance.getZoom();
+ const metersPerPixel=156543.03392*Math.cos(lat*Math.PI/180)/Math.pow(2,zoom);
+ if(!Number.isFinite(metersPerPixel)||metersPerPixel<=0)return;
+ mapInstance.setPaintProperty(layerId,'raster-translate',[east/metersPerPixel,-north/metersPerPixel]);
+}
 async function openTverHistoricMap(){
  try{
   openTab('maps');if(!mapInstance)initModernMap();
@@ -453,16 +463,42 @@ async function openTverHistoricMap(){
   if(!historicLoaded){await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(()=>{n++;if(historicLoaded){clearInterval(timer);resolve();}else if(n>80){clearInterval(timer);reject(new Error('Современная карта не загрузилась.'));}},250);});}
   const layer=await getTverLayerInfo();
   const serviceUrl=layer.url.replace(/\/$/,'');
-  const metaResponse=await fetch(serviceUrl+'?f=json');const meta=await metaResponse.json();
-  if(!meta.singleFusedMapCache)throw new Error('Этот слой не опубликован как тайловый сервис. Нужна отдельная подготовка тайлов.');
+  const metaResponse=await fetch(serviceUrl+'?f=json');
+  if(!metaResponse.ok)throw new Error('Сервис карты Менде недоступен.');
+  const meta=await metaResponse.json();
   const sourceId='tver-mende-1853-source',layerId='tver-mende-1853-layer';
+  let tileUrl;
+  if(meta.singleFusedMapCache){
+   tileUrl=serviceUrl+'/tile/{z}/{y}/{x}';
+  }else if(/MapServer$/i.test(serviceUrl)){
+   // Dynamic ArcGIS MapServer: render each visible map tile on demand.
+   tileUrl=serviceUrl+'/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&dpi=96&f=image';
+  }else if(/ImageServer$/i.test(serviceUrl)){
+   tileUrl=serviceUrl+'/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&pixelType=U8&noDataInterpretation=esriNoDataMatch&f=image';
+  }else{
+   throw new Error('Источник не является растровым ArcGIS MapServer или ImageServer.');
+  }
   if(mapInstance.getLayer('historic-raster'))mapInstance.setLayoutProperty('historic-raster','visibility','none');
   if(!mapInstance.getSource(sourceId)){
-   mapInstance.addSource(sourceId,{type:'raster',tiles:[serviceUrl+'/tile/{z}/{y}/{x}'],tileSize:256,attribution:'Historical map layer'});
-   mapInstance.addLayer({id:layerId,type:'raster',source:sourceId,paint:{'raster-opacity':0.82}});
-  }else mapInstance.setLayoutProperty(layerId,'visibility','visible');
-  const ex=meta.fullExtent;if(ex&&ex.spatialReference&&ex.spatialReference.wkid===102100){const toLon=x=>x/20037508.34*180;const toLat=y=>Math.atan(Math.exp(y/6378137))*360/Math.PI-90;mapInstance.fitBounds([[toLon(ex.xmin),toLat(ex.ymin)],[toLon(ex.xmax),toLat(ex.ymax)]],{padding:35,duration:900});}
-  status.textContent='Тверская губерния открыта отдельным слоем на нашей карте.';
+   mapInstance.addSource(sourceId,{type:'raster',tiles:[tileUrl],tileSize:256,attribution:'Картографическая съёмка А. И. Менде, 1853'});
+   mapInstance.addLayer({id:layerId,type:'raster',source:sourceId,paint:{'raster-opacity':Number(document.getElementById('overlayOpacity').value)/100,'raster-translate':[0,0],'raster-translate-anchor':'viewport'}});
+  }else{
+   mapInstance.setLayoutProperty(layerId,'visibility','visible');
+   mapInstance.setPaintProperty(layerId,'raster-opacity',Number(document.getElementById('overlayOpacity').value)/100);
+  }
+  const ex=meta.fullExtent;
+  if(ex&&ex.spatialReference){
+   const wkid=ex.spatialReference.latestWkid||ex.spatialReference.wkid;
+   let sw,ne;
+   if(wkid===102100||wkid===3857){
+    const toLon=x=>x/20037508.34*180;
+    const toLat=y=>Math.atan(Math.exp(y/6378137))*360/Math.PI-90;
+    sw=[toLon(ex.xmin),toLat(ex.ymin)];ne=[toLon(ex.xmax),toLat(ex.ymax)];
+   }else if(wkid===4326){sw=[ex.xmin,ex.ymin];ne=[ex.xmax,ex.ymax];}
+   if(sw&&ne)mapInstance.fitBounds([sw,ne],{padding:35,duration:900});
+  }
+  applyTverLayerShift();
+  status.textContent=meta.singleFusedMapCache?'Карта Менде загружена из геопривязанных тайлов. Сдвиг можно подстроить ниже.':'Карта Менде загружена как динамический геопривязанный слой. Сдвиг можно подстроить ниже.';
  }catch(e){document.getElementById('tverLayerStatus').textContent='Не удалось открыть слой: '+(e.message||e);}}
 async function saveTverHistoricMap(){
  try{const db=await openMapsDB();await new Promise((resolve,reject)=>{const tx=db.transaction('maps','readwrite');tx.objectStore('maps').put({id:'tver-mende-1853',name:'Тверская губерния · карта Менде, 1853',kind:'arcgis-tver',sizeLabel:'геопривязанный слой'});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});await listStoredMaps();document.getElementById('tverLayerStatus').textContent='Карта сохранена в каталоге приложения. Её можно открыть из списка «Мои скачанные карты».';}catch(e){alert('Не удалось сохранить карту: '+(e.message||e));}}
@@ -519,6 +555,7 @@ function updateOverlayShiftLive(){
  if(source&&typeof source.setCoordinates==='function'){
    const coords=getHistoricCoordinates();if(coords)source.setCoordinates(coords);
  }
+ applyTverLayerShift();
 }
 ['overlayShiftEast','overlayShiftNorth'].forEach(id=>{
  const el=document.getElementById(id);
@@ -551,10 +588,10 @@ try{
 updateShiftLabels();
 document.getElementById('overlayOpacity').addEventListener('input',function(){
   document.getElementById('opacityValue').textContent=this.value+'%';
-  if(mapInstance&&mapInstance.getLayer('historic-raster'))mapInstance.setPaintProperty('historic-raster','raster-opacity',Number(this.value)/100);
+  if(mapInstance&&mapInstance.getLayer('historic-raster'))mapInstance.setPaintProperty('historic-raster','raster-opacity',Number(this.value)/100);if(mapInstance&&mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setPaintProperty('tver-mende-1853-layer','raster-opacity',Number(this.value)/100);
 });
 document.getElementById('removeOverlay').addEventListener('click',function(){
-  if(mapInstance){if(mapInstance.getLayer('historic-raster'))mapInstance.removeLayer('historic-raster');if(mapInstance.getSource('historic-image'))mapInstance.removeSource('historic-image');}
+  if(mapInstance){if(mapInstance.getLayer('historic-raster'))mapInstance.removeLayer('historic-raster');if(mapInstance.getSource('historic-image'))mapInstance.removeSource('historic-image');if(mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setLayoutProperty('tver-mende-1853-layer','visibility','none');}
   activeHistoricMap=null;document.getElementById('mapStatus').textContent='Исторический слой скрыт.';
 });
 renderHistoricCatalog();
