@@ -159,9 +159,10 @@ button,[role=button]{-webkit-appearance:none}
   <div class="coin" style="margin:12px 0 14px">
     <div class="nom">Тверская губерния · карта Менде, 1853</div>
     <span class="tag">199 МБ · офлайн-карта</span><span class="tag">27 417 тайлов</span>
-    <p class="muted">Карта будет скачиваться из отдельной библиотеки карт. В приложении появится ход загрузки, а после сохранения карта будет доступна без интернета. Исходные подписи и водяные знаки сохраняются.</p>
-    <div class="actions"><button class="btn primary" type="button" onclick="window.location.href='../maps/'">Открыть библиотеку и скачать</button></div>
-    <p class="small" id="tverLayerStatus">Каталог карт опубликован. Файл Менде подключается к загрузке.</p>
+    <p class="muted">Скачай геопривязанную карту прямо в приложение. После загрузки она откроется поверх спутниковой подложки, а подписи и водяные знаки исходных тайлов сохранятся.</p>
+    <div class="actions"><button class="btn primary" id="downloadOpenTverMap" type="button" onclick="downloadAndOpenTverMap()">Скачать и открыть карту Менде</button></div>
+    <p class="small" id="tverLayerStatus">Проверка локального файла карты…</p>
+    <div class="progress" style="height:9px;border-radius:20px;background:#120e0b;overflow:hidden;margin:8px 0"><div id="tverDownloadBar" style="height:100%;width:0;background:linear-gradient(90deg,#c69a4d,#f0d58f);transition:width .15s"></div></div>
     <p class="small">Привязка: <a href="https://etomesto.com/map-tver_mende/?x=35.314&amp;y=57.262" target="_blank" rel="noopener">Это Место (etomesto.com)</a>.</p>
   </div>
   <div class="coin" style="margin:12px 0 14px">
@@ -461,8 +462,11 @@ async function openTverHistoricMap(){
    status.textContent='Слой подготовлен. Остался последний этап: подключить хранилище тайлов Cloudflare R2 и указать адрес Worker в club/mende-config.js.';
    return;
   }
-  if(!/^https:\/\//i.test(tileTemplate)||!tileTemplate.includes('{z}')||!tileTemplate.includes('{x}')||!tileTemplate.includes('{y}')){
-   throw new Error('В club/mende-config.js указан неверный шаблон тайлов. Нужны HTTPS и {z}/{x}/{y}.');
+  const isNativeLocal=/^mende:\/\/tiles\/\{z\}\/\{x\}\/\{y\}\.jpg$/i.test(tileTemplate)
+    && Boolean(window.ArhivMapsAndroid||window.ArhivMapsDesktop);
+  const isRemoteHttps=/^https:\/\//i.test(tileTemplate);
+  if((!isNativeLocal&&!isRemoteHttps)||!tileTemplate.includes('{z}')||!tileTemplate.includes('{x}')||!tileTemplate.includes('{y}')){
+   throw new Error('Неверный шаблон тайлов Менде. Для приложения ожидается локальный mende://-источник.');
   }
   const sourceId='tver-mende-1853-source',layerId='tver-mende-1853-layer';
   status.textContent='Добавляем тайлы карты Менде…';
@@ -501,6 +505,53 @@ async function openTverHistoricMap(){
   status.textContent='Ошибка карты Менде: '+(e&&e.message?e.message:String(e));
   console.error('Tver Mende map load failed:',e);
  }
+}
+async function downloadAndOpenTverMap(){
+ const status=document.getElementById('tverLayerStatus');
+ const button=document.getElementById('downloadOpenTverMap');
+ const bar=document.getElementById('tverDownloadBar');
+ const url=window.TVER_MENDE_DOWNLOAD_URL||'';
+ const fileName='mende-tver.sqlitedb';
+ if(!url){status.textContent='Не задан адрес файла карты в club/mende-config.js.';return;}
+ button.disabled=true;bar.style.width='0%';
+ try{
+  if(window.ArhivMapsAndroid){
+   if(window.ArhivMapsAndroid.hasMapFile()){
+    status.textContent='Карта уже установлена. Открываем слой…';
+    await openTverHistoricMap();return;
+   }
+   const id=window.ArhivMapsAndroid.startDownload(url,fileName);
+   if(!id)throw new Error('Android не принял загрузку. Проверь доступность Hugging Face.');
+   status.textContent='Загрузка карты Менде…';
+   await new Promise((resolve,reject)=>{
+    const timer=setInterval(()=>{
+     try{
+      const state=JSON.parse(window.ArhivMapsAndroid.getDownloadState(id));
+      const pct=Number(state.percent)||0;bar.style.width=pct+'%';
+      if(state.total>0)status.textContent='Скачано '+(state.downloaded/1048576).toFixed(1)+' из '+(state.total/1048576).toFixed(1)+' МБ · '+pct.toFixed(0)+'%';
+      if(state.status==='complete'){clearInterval(timer);bar.style.width='100%';resolve();}
+      else if(['failed','missing','error'].includes(state.status)){clearInterval(timer);reject(new Error('Ошибка загрузки: '+(state.reason||state.status)));}
+     }catch(e){clearInterval(timer);reject(e);}
+    },800);
+   });
+   status.textContent='Карта сохранена. Открываем её поверх спутника…';
+   await openTverHistoricMap();return;
+  }
+  if(window.ArhivMapsDesktop){
+   const installed=await window.ArhivMapsDesktop.listInstalled();
+   if(installed.includes(fileName)){status.textContent='Карта уже установлена. Открываем слой…';await openTverHistoricMap();return;}
+   const stop=window.ArhivMapsDesktop.onProgress(p=>{
+    const pct=Number(p.percent)||0;bar.style.width=pct+'%';
+    status.textContent='Скачано '+(p.received/1048576).toFixed(1)+' МБ'+(p.total?' из '+(p.total/1048576).toFixed(1)+' МБ':'')+' · '+pct.toFixed(0)+'%';
+   });
+   try{await window.ArhivMapsDesktop.startDownload(url,fileName);}finally{stop();}
+   bar.style.width='100%';status.textContent='Карта сохранена. Открываем её поверх спутника…';
+   await openTverHistoricMap();return;
+  }
+  window.location.href='../maps/';
+ }catch(e){
+  status.textContent='Не удалось загрузить или открыть карту: '+(e&&e.message?e.message:String(e));
+ }finally{button.disabled=false;}
 }
 async function saveTverHistoricMap(){
  try{const db=await openMapsDB();await new Promise((resolve,reject)=>{const tx=db.transaction('maps','readwrite');tx.objectStore('maps').put({id:'tver-mende-1853',name:'Тверская губерния · карта Менде, 1853',kind:'r2-tile-layer',sizeLabel:'геопривязанный слой'});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});await listStoredMaps();document.getElementById('tverLayerStatus').textContent='Настройки слоя Менде сохранены в каталоге приложения. Для отображения требуется интернет-соединение.';}catch(e){alert('Не удалось сохранить карту: '+(e.message||e));}}
