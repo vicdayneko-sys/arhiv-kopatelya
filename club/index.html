@@ -452,7 +452,7 @@ async function openTverHistoricMap(){
   const status=document.getElementById('tverLayerStatus');status.textContent='Подключаем геопривязанный слой…';
   if(!historicLoaded){await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(()=>{n++;if(historicLoaded){clearInterval(timer);resolve();}else if(n>80){clearInterval(timer);reject(new Error('Современная карта не загрузилась.'));}},250);});}
   const layer=await getTverLayerInfo();
-  const serviceUrl=layer.url.replace(/\\/$/,'');
+  const serviceUrl=layer.url.replace(/\/$/,'');
   const metaResponse=await fetch(serviceUrl+'?f=json');const meta=await metaResponse.json();
   if(!meta.singleFusedMapCache)throw new Error('Этот слой не опубликован как тайловый сервис. Нужна отдельная подготовка тайлов.');
   const sourceId='tver-mende-1853-source',layerId='tver-mende-1853-layer';
