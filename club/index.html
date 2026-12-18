@@ -124,15 +124,17 @@ button,[role=button]{-webkit-appearance:none}
 </div>
 <div class="card" style="border-color:#b58a4d">
   <div class="row" style="align-items:center">
-    <div><h3 style="margin:0">Ростов-на-Дону · план 1902 года</h3><p class="muted" style="margin:6px 0 0">Исторический план с уже выполненной географической привязкой.</p></div>
-    <span class="tag">На проверку</span>
+    <div><h3 style="margin:0">Ростов-на-Дону · план 1902 года</h3><p class="muted" style="margin:6px 0 0">Слой непосредственно в нашей карте. Без сторонних просмотрщиков.</p></div>
+    <span class="tag">Тестовая геопривязка</span>
   </div>
-  <div style="margin-top:12px;border:1px solid #705638;border-radius:12px;overflow:hidden;background:#17120e">
-    <iframe title="План Ростова-на-Дону 1902 года с геопривязкой" src="https://etomesto.com/map-rostov-na-donu_staraya-karta/" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="display:block;width:100%;height:min(72vh,720px);min-height:460px;border:0"></iframe>
+  <p class="small" style="margin-top:10px">План будет показан поверх современной карты MapLibre. Положение и поворот сейчас предварительные: для точного совмещения нужно проверить контрольные точки по берегам Дона, Темернику и уличной сетке.</p>
+  <div class="map-tools">
+    <div class="field"><label for="rostovOpacity">Прозрачность плана: <b id="rostovOpacityValue">65%</b></label><input id="rostovOpacity" type="range" min="0" max="100" value="65"></div>
+    <div class="field"><label for="rostovRotation">Поворот плана: <b id="rostovRotationValue">0°</b></label><input id="rostovRotation" type="range" min="-25" max="25" step="0.5" value="0"></div>
   </div>
-  <p class="small" style="margin-top:10px">Это внешний просмотрщик карты «ЭтоМесто»: на странице указано, что план 1902 года привязан к современной географии. Используем его для первой проверки совпадения улиц, береговой линии Дона и других ориентиров. Это ещё не отдельный нативный слой нашей карты MapLibre.</p>
-  <div class="actions"><a href="https://etomesto.com/map-rostov-na-donu_staraya-karta/" target="_blank" rel="noopener noreferrer">Открыть карту Ростова отдельно ↗</a><a href="https://commons.wikimedia.org/wiki/File:Ростов_на_Дону_карта_1902.jpg" target="_blank" rel="noopener noreferrer">Страница скана карты ↗</a></div>
-  <p class="small">Источник геопривязанного просмотра: «ЭтоМесто», план Ростова-на-Дону 1902 года; исходный скан также опубликован на Wikimedia Commons.</p>
+  <div class="actions"><button type="button" id="showRostov1902">Показать план на нашей карте</button><button type="button" id="hideRostov1902" class="secondary">Скрыть слой</button></div>
+  <p class="small" id="rostovLayerStatus">Слой пока выключен. Нажми «Показать план на нашей карте».</p>
+  <p class="small">Исходный план: скан «Ростов на Дону, карта 1902». Изображение загружается как растровый слой MapLibre; внешний сайт-картограф не встраивается.</p>
 </div>
 <div class="card">
   <div class="row" style="align-items:center"><div><h3 style="margin:0">Спутниковая подложка</h3><p class="muted" style="margin:6px 0 0">Гибрид: спутниковые снимки с подписями и дорогами.</p></div><div class="fit"><span class="tag">Основа карты</span></div></div>
@@ -443,6 +445,37 @@ function initModernMap(){
   });
   mapInstance.on('error',()=>{document.getElementById('mapStatus').textContent='Не удалось загрузить современную карту. Для офлайн-режима её нужно заранее скачать в мобильной версии приложения.';});
 }
+function getRostovImageCoordinates(){
+ const centerLng=39.711,centerLat=47.222,widthKm=10.2,heightKm=7.6;
+ const angle=Number(document.getElementById('rostovRotation').value||0)*Math.PI/180;
+ const dx=widthKm/(111.32*Math.cos(centerLat*Math.PI/180))/2;
+ const dy=heightKm/111.32/2;
+ const corners=[[-dx,dy],[dx,dy],[dx,-dy],[-dx,-dy]];
+ return corners.map(([x,y])=>{
+   const rx=x*Math.cos(angle)-y*Math.sin(angle);
+   const ry=x*Math.sin(angle)+y*Math.cos(angle);
+   return [centerLng+rx,centerLat+ry];
+ });
+}
+function showRostov1902(){
+ if(!mapInstance||!historicLoaded){document.getElementById('rostovLayerStatus').textContent='Карта ещё загружается. Подожди немного и повтори.';return;}
+ const url='https://commons.wikimedia.org/wiki/Special:FilePath/Ростов_на_Дону_карта_1902.jpg';
+ const coords=getRostovImageCoordinates();
+ if(!mapInstance.getSource('rostov-1902-image')){
+   mapInstance.addSource('rostov-1902-image',{type:'image',url,coordinates:coords});
+   mapInstance.addLayer({id:'rostov-1902-layer',type:'raster',source:'rostov-1902-image',paint:{'raster-opacity':Number(document.getElementById('rostovOpacity').value)/100}});
+ }else{
+   mapInstance.getSource('rostov-1902-image').setCoordinates(coords);
+   mapInstance.setPaintProperty('rostov-1902-layer','raster-opacity',Number(document.getElementById('rostovOpacity').value)/100);
+   mapInstance.setLayoutProperty('rostov-1902-layer','visibility','visible');
+ }
+ mapInstance.flyTo({center:[39.711,47.222],zoom:13.2,duration:1200});
+ document.getElementById('rostovLayerStatus').textContent='План добавлен в нашу карту. Геопривязка предварительная: сейчас проверяем совпадение ориентиров.';
+}
+document.getElementById('showRostov1902').addEventListener('click',showRostov1902);
+document.getElementById('hideRostov1902').addEventListener('click',()=>{if(mapInstance&&mapInstance.getLayer('rostov-1902-layer'))mapInstance.setLayoutProperty('rostov-1902-layer','visibility','none');document.getElementById('rostovLayerStatus').textContent='Слой Ростова 1902 года скрыт.';});
+document.getElementById('rostovOpacity').addEventListener('input',e=>{document.getElementById('rostovOpacityValue').textContent=e.target.value+'%';if(mapInstance&&mapInstance.getLayer('rostov-1902-layer'))mapInstance.setPaintProperty('rostov-1902-layer','raster-opacity',Number(e.target.value)/100);});
+document.getElementById('rostovRotation').addEventListener('input',e=>{document.getElementById('rostovRotationValue').textContent=e.target.value+'°';if(mapInstance&&mapInstance.getSource('rostov-1902-image'))mapInstance.getSource('rostov-1902-image').setCoordinates(getRostovImageCoordinates());});
 function getHistoricCoordinates(){
  const lat=Number(document.getElementById('overlayLat').value),lng=Number(document.getElementById('overlayLng').value),w=Number(document.getElementById('overlayWidth').value),h=Number(document.getElementById('overlayHeight').value);
  if(![lat,lng,w,h].every(Number.isFinite)||w<=0||h<=0||Math.abs(lat)>85||Math.abs(lng)>180){alert('Проверь координаты центра и размеры листа.');return null;}
