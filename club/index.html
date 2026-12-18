@@ -125,7 +125,7 @@ button,[role=button]{-webkit-appearance:none}
   </div>
   <div class="card" style="margin-top:12px;background:#142019">
     <h3 style="margin:0 0 6px">Точная подстройка наложения</h3>
-    <p class="small">Сдвигай историческую карту небольшими шагами относительно спутника. Изменения видны сразу.</p>
+    <p class="small">Сдвиг применяется к привязанным изображениям исторических карт. Для растровых тайлов Менде эта функция пока отключена, чтобы не вызывать ошибку MapLibre.</p>
     <div class="map-tools">
       <div class="field"><label for="overlayShiftEast">Сдвиг запад ↔ восток: <b id="shiftEastValue">0 м</b></label><input id="overlayShiftEast" type="range" min="-10000" max="10000" step="10" value="0"></div>
       <div class="field"><label for="overlayShiftNorth">Сдвиг юг ↔ север: <b id="shiftNorthValue">0 м</b></label><input id="overlayShiftNorth" type="range" min="-10000" max="10000" step="10" value="0"></div>
@@ -441,14 +441,11 @@ function initModernMap(){
   mapInstance.on('error',()=>{document.getElementById('mapStatus').textContent='Не удалось загрузить современную карту. Для офлайн-режима её нужно заранее скачать в мобильной версии приложения.';});
 }
 function applyTverLayerShift(){
- const layerId='tver-mende-1853-layer';
- if(!mapInstance||!mapInstance.getLayer(layerId))return;
- const east=Number(document.getElementById('overlayShiftEast')?.value||0);
- const north=Number(document.getElementById('overlayShiftNorth')?.value||0);
- const lat=mapInstance.getCenter().lat,zoom=mapInstance.getZoom();
- const metersPerPixel=156543.03392*Math.cos(lat*Math.PI/180)/Math.pow(2,zoom);
- if(!Number.isFinite(metersPerPixel)||metersPerPixel<=0)return;
- mapInstance.setPaintProperty(layerId,'raster-translate',[east/metersPerPixel,-north/metersPerPixel]);
+ // MapLibre GL JS 5.6.1 does not define raster-translate for raster layers.
+ // Calling setPaintProperty with it throws inside Style.getPaintProperty and
+ // aborts opening the Mende layer. Keep this function intentionally inert:
+ // image overlays use source.setCoordinates() for geographic adjustment.
+ return;
 }
 async function openTverHistoricMap(){
  const status=document.getElementById('tverLayerStatus');
