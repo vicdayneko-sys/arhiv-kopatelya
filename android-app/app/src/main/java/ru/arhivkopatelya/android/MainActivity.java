@@ -16,6 +16,12 @@ import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteException;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.InputStream;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -71,6 +77,37 @@ public class MainActivity extends Activity {
 
         webView.setBackgroundColor(Color.rgb(20, 17, 14));
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if ("mende".equalsIgnoreCase(uri.getScheme()) && "tiles".equalsIgnoreCase(uri.getHost())) {
+                    try {
+                        java.util.List<String> parts = uri.getPathSegments();
+                        if (parts.size() == 3) {
+                            int z = Integer.parseInt(parts.get(0));
+                            int x = Integer.parseInt(parts.get(1));
+                            String yText = parts.get(2).replace(".jpg", "");
+                            int y = Integer.parseInt(yText);
+                            int storedZ = 17 - z;
+                            File dbFile = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "mende-tver.sqlitedb");
+                            if (dbFile.isFile()) {
+                                SQLiteDatabase db = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+                                Cursor tile = db.rawQuery("SELECT image FROM tiles WHERE x=? AND y=? AND z=? AND s=0 LIMIT 1",
+                                        new String[]{String.valueOf(x), String.valueOf(y), String.valueOf(storedZ)});
+                                byte[] bytes = null;
+                                if (tile.moveToFirst()) bytes = tile.getBlob(0);
+                                tile.close();
+                                db.close();
+                                if (bytes != null) return new WebResourceResponse("image/jpeg", null, new ByteArrayInputStream(bytes));
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                    return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
+                            new java.util.HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
+                }
+                return super.shouldInterceptRequest(view, request);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
