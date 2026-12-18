@@ -130,6 +130,8 @@ public class MainActivity extends Activity {
                 request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 request.setAllowedOverMetered(true);
                 request.setAllowedOverRoaming(false);
+                java.io.File destination = new java.io.File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), safeName);
+                if (destination.exists()) destination.delete();
                 request.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, safeName);
                 long id = downloadManager.enqueue(request);
                 return Long.toString(id);
