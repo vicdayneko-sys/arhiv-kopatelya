@@ -8,7 +8,8 @@ const { pipeline } = require('stream/promises');
 
 const allowedHosts = new Set([
   'github.com', 'objects.githubusercontent.com',
-  'release-assets.githubusercontent.com'
+  'release-assets.githubusercontent.com',
+  'huggingface.co', 'hf.co'
 ]);
 
 let mendeDb = null;
