@@ -1,4 +1,6 @@
-const { app, BrowserWindow, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, protocol } = require('electron');
+const { DatabaseSync } = require('node:sqlite');
+protocol.registerSchemesAsPrivileged([{ scheme: 'mende', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
@@ -8,6 +10,19 @@ const allowedHosts = new Set([
   'github.com', 'objects.githubusercontent.com',
   'release-assets.githubusercontent.com'
 ]);
+
+let mendeDb = null;
+let mendeDbPath = '';
+function getMendeDb() {
+  const file = path.join(app.getPath('userData'), 'maps', 'mende-tver.sqlitedb');
+  if (!fs.existsSync(file)) return null;
+  if (!mendeDb || mendeDbPath !== file) {
+    try { if (mendeDb) mendeDb.close(); } catch {}
+    mendeDb = new DatabaseSync(file, { readOnly: true });
+    mendeDbPath = file;
+  }
+  return mendeDb;
+}
 
 function safeFileName(name) {
   const clean = String(name || 'map.bin').replace(/[^A-Za-z0-9._-]/g, '_');
@@ -102,6 +117,24 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
 }
 app.whenReady().then(() => {
+  protocol.handle('mende', async request => {
+    try {
+      const url = new URL(request.url);
+      if (url.hostname !== 'tiles') return new Response('', { status: 404 });
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (parts.length !== 3) return new Response('', { status: 404 });
+      const z = Number(parts[0]), x = Number(parts[1]), y = Number(parts[2].replace(/\\.jpg$/i, ''));
+      if (![z, x, y].every(Number.isInteger) || z < 9 || z > 13 || x < 0 || y < 0) return new Response('', { status: 404 });
+      const db = getMendeDb();
+      if (!db) return new Response('', { status: 404 });
+      const row = db.prepare('SELECT image FROM tiles WHERE x=? AND y=? AND z=? AND s=0 LIMIT 1').get(x, y, 17 - z);
+      if (!row || !row.image) return new Response('', { status: 404 });
+      return new Response(Buffer.from(row.image), { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
+    } catch (error) {
+      return new Response('', { status: 500 });
+    }
+  });
+
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
