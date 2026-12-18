@@ -46,6 +46,7 @@ function requestFile(urlText, outputPath, webContents, redirects = 0) {
       });
       const output = fs.createWriteStream(outputPath + '.part');
       pipeline(response, output).then(() => {
+        fs.rmSync(outputPath, { force: true });
         fs.renameSync(outputPath + '.part', outputPath);
         if (!webContents.isDestroyed()) webContents.send('maps:download-progress', {
           fileName: path.basename(outputPath), received, total, percent: 100, complete: true
