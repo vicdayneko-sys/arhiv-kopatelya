@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "updated": "2026-12-18",
+  "maps": [
+    {
+      "id": "mende-tver-1853",
+      "title": "Карта Менде · Тверская губерния, 1853 год",
+      "fileName": "mende-tver.sqlitedb",
+      "sizeLabel": "199 МБ",
+      "bytes": 208194560,
+      "tiles": 27417,
+      "minZoom": 9,
+      "maxZoom": 13,
+      "attribution": "Привязка: etomesto.com",
+      "assetUrl": null,
+      "status": "preparing"
+    }
+  ]
+}
