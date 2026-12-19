@@ -298,7 +298,7 @@ footer{color:#819184;border-color:#2d4032}
 <div class="card" style="margin-top:13px">
   <h3>Мои скачанные карты</h3>
   <div id="downloadedMaps" class="muted">Пока нет скачанных исторических карт.</div>
-  <p class="small">Сохранённые изображения хранятся на устройстве. Для геопривязанного слоя Тверской губернии требуется интернет-соединение.</p>
+  <p class="small">Здесь собраны изображения из локального хранилища и SQLite-карты, установленные в Windows-приложении. После загрузки SQLite-слои читаются с диска; спутниковая подложка и базовая карта по-прежнему требуют интернет-соединения.</p>
 </div>
 <div class="note">Важно: положение карты Мещовского уезда слегка скорректировано по Мещовску. Для точного совпадения по всей площади нужна привязка по нескольким точкам координатной сетки оригинала. Спутниковая подложка Esri загружается из интернета. Яндекс-спутник подключается отдельно через официальный API-ключ; в этой версии он пока не включён.</div>
 </section>
@@ -578,7 +578,7 @@ async function installAndOpenDon1865Map(){
   const installed=await window.ArhivMapsDesktop.getDon1865Status();
   if(!installed.installed)throw new Error(installed.error||'Файл скачан, но SQLite-база не прошла проверку открытия.');
   status.textContent='База скачана и проверена. Открываем карту…';
-  await openDon1865Map();
+  await listStoredMaps();await openDon1865Map();
  }catch(e){status.textContent='Не удалось скачать или открыть карту: '+(e&&e.message?e.message:String(e));}
  finally{if(button)button.disabled=false;}
 }
@@ -1159,7 +1159,7 @@ async function downloadAndOpenTverMap(){
    });
    try{await window.ArhivMapsDesktop.startDownload(url,fileName);}finally{stop();}
    bar.style.width='100%';status.textContent='Карта сохранена. Открываем её поверх спутника…';
-   await openTverHistoricMap();return;
+   await listStoredMaps();await openTverHistoricMap();return;
   }
   window.location.href='../maps/';
  }catch(e){
