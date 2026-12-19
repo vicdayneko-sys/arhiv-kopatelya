@@ -1,5 +1,5 @@
 // Desktop build 2.5.4: offline SQLite map import and tile protocol support.
-const { app, BrowserWindow, shell, ipcMain, protocol, dialog } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, protocol, dialog, net } = require('electron');
 const { DatabaseSync } = require('node:sqlite');
 protocol.registerSchemesAsPrivileged([
   { scheme: 'mende', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
@@ -7,7 +7,6 @@ protocol.registerSchemesAsPrivileged([
 ]);
 const path = require('path');
 const fs = require('fs');
-const https = require('https');
 const { pipeline } = require('stream/promises');
 
 const allowedHosts = new Set([
@@ -75,19 +74,33 @@ function requestFile(urlText, outputPath, webContents, redirects = 0) {
     if (redirects > 6) { reject(new Error('Слишком много перенаправлений')); return; }
     const partPath = outputPath + '.part';
     const offset = fs.existsSync(partPath) ? fs.statSync(partPath).size : 0;
-    const request = https.get(url, { headers: offset ? { Range: 'bytes=' + offset + '-' } : {} }, response => {
+    // Electron net.request использует системное хранилище доверенных сертификатов ОС.
+    // Проверка TLS остаётся включённой; исправляется только несовпадение CA-хранилищ Node.js и Windows.
+    const request = net.request({
+      url: url.toString(),
+      method: 'GET',
+      headers: offset ? { Range: 'bytes=' + offset + '-' } : {},
+      redirect: 'manual'
+    });
+    request.on('response', response => {
       if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
-        const location = response.headers.location; response.resume();
+        const rawLocation = response.headers.location;
+        const location = Array.isArray(rawLocation) ? rawLocation[0] : rawLocation;
+        response.resume();
         if (!location) { reject(new Error('Пустое перенаправление')); return; }
         requestFile(new URL(location, url).toString(), outputPath, webContents, redirects + 1).then(resolve, reject); return;
       }
+      const rawRange = response.headers['content-range'];
+      const contentRange = Array.isArray(rawRange) ? rawRange[0] : rawRange;
+      const rawLength = response.headers['content-length'];
+      const contentLength = Array.isArray(rawLength) ? rawLength[0] : rawLength;
       let append = false, initialBytes = 0, total = 0;
       if (response.statusCode === 206) {
-        const range = String(response.headers['content-range'] || '').match(/^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i);
+        const range = String(contentRange || '').match(/^bytes\\s+(\\d+)-(\\d+)\\/(\\d+|\\*)$/i);
         if (!range || Number(range[1]) !== offset || !offset) { response.resume(); reject(new Error('Некорректный диапазон продолжения загрузки.')); return; }
         append = true; initialBytes = offset; total = range[3] === '*' ? 0 : Number(range[3]);
       } else if (response.statusCode === 200) {
-        initialBytes = 0; total = Number(response.headers['content-length']) || 0;
+        initialBytes = 0; total = Number(contentLength) || 0;
       } else { response.resume(); reject(new Error('Сервер вернул HTTP ' + response.statusCode)); return; }
       let received = initialBytes;
       response.on('data', chunk => {
@@ -110,8 +123,8 @@ function requestFile(urlText, outputPath, webContents, redirects = 0) {
         resolve({ fileName: path.basename(outputPath), bytes: actualBytes, resumed: append, validation });
       }).catch(error => reject(new Error('Файл не установлен. ' + String(error.message || error) + ' Частичная загрузка сохранена.')));
     });
-    request.setTimeout(120000, () => request.destroy(new Error('Тайм-аут загрузки')));
     request.on('error', reject);
+    request.end();
   });
 }
 
