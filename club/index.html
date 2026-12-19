@@ -652,7 +652,7 @@ async function listStoredMaps(){
   if(m.kind==='notice')return '<div class="actions"><span>'+esc(m.name)+' · '+esc(m.size)+'</span></div>';
   if(m.kind==='native'){
    const action=m.id==='mende-tver-1853'?'openTverHistoricMap()':'openDon1865Map()';
-   return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span>'+(m.valid?'<button class="btn" type="button" onclick="'+action+'">Открыть на карте</button>':'<span class="tag">Требуется переустановка</span>')+(window.ArhivMapsDesktop?'<button class="btn danger" type="button" onclick="deleteNativeMap(\\''+esc(m.file)+'\\')">Удалить файл</button>':(window.ArhivMapsAndroid&&m.file?'<button class="btn danger" type="button" onclick="deleteAndroidMap(\\''+esc(m.file)+'\\')">Удалить файл</button>':''))+'</div>';
+   return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span>'+(m.valid?'<button class="btn" type="button" onclick="'+action+'">Открыть на карте</button>':'<span class="tag">Требуется переустановка</span>')+(window.ArhivMapsDesktop?'<button class="btn danger" type="button" onclick="deleteNativeMap(\''+esc(m.file)+'\')">Удалить файл</button>':(window.ArhivMapsAndroid&&m.file?'<button class="btn danger" type="button" onclick="deleteAndroidMap(\''+esc(m.file)+'\')">Удалить файл</button>':''))+'</div>';
   }
   return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span><button class="btn" type="button" onclick="openStoredMap(\''+esc(m.id)+'\')">Открыть на карте</button><button class="btn" type="button" onclick="deleteStoredMap(\''+esc(m.id)+'\')">Удалить</button></div>';
  }).join('');
