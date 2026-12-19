@@ -183,6 +183,17 @@ footer{color:#819184;border-color:#2d4032}
     <button type="button" id="trackExportBtn" disabled>Экспорт GPX</button>
   </div>
   <div class="map-status" id="gpsStatus" aria-live="polite">GPS выключен. Геопозиция запрашивается только после нажатия кнопки.</div>
+  <div class="analysis-zone-panel" style="margin-top:12px">
+    <h3>Метки и измерения</h3>
+    <p class="small">Выбери инструмент, затем нажимай на карту. Метки сохраняются локально на устройстве.</p>
+    <div class="terrain-tools">
+      <button type="button" id="mapModeBrowse">Перемещение</button><button type="button" id="mapModeMarker">Добавить метку</button>
+      <button type="button" id="mapModeDistance">Измерить расстояние</button><button type="button" id="mapModeArea">Измерить площадь</button>
+      <button type="button" id="mapUndoPoint">Убрать точку</button><button type="button" id="mapClearMeasure">Очистить измерение</button>
+      <button type="button" id="mapClearMarkers">Удалить все метки</button><button type="button" id="mapExportMarkers">Экспорт меток GeoJSON</button>
+    </div>
+    <div class="terrain-report" id="mapToolsStatus" aria-live="polite">Режим перемещения.</div>
+  </div>
   <div class="map-status" id="mapStatus">Подключение современной карты…</div>
   <div class="analysis-zone-panel" style="background:#17231b;border-color:#617b58">
     <h3>Рельеф и водная сеть</h3>
@@ -864,6 +875,63 @@ function scanTerrainCandidates(){
  report.innerHTML='<b>Поиск завершён</b><br>Проверено 25 ячеек; выделено перспективных: '+features.length+'<br>Диапазон высот: '+min.toFixed(1)+'–'+max.toFixed(1)+' м<br>Кандидаты рядом с отображёнными водными объектами: '+waterCount+'<br>Жёлто-оранжевые участки — сочетание относительно пологой поверхности и/или видимого водотока.<br><span style="color:#c8b99f">Это предварительный природный фильтр. Исторические ярмарки, деревни и старые русла нужно подтверждать архивными картами и документами. Отсутствие подсветки ничего не доказывает.</span>';
  };mapInstance.once('idle',run);mapInstance.triggerRepaint();setTimeout(run,6500);
 }
+// User map markers and measurement tools.
+let mapToolMode='browse',measurePoints=[],userMapMarkers=[];
+const MARKER_STORE_KEY='arhiv-kopatelya-map-markers-v1';
+function mapToolsStatus(t){const el=document.getElementById('mapToolsStatus');if(el)el.textContent=t;}
+function loadUserMarkers(){try{const v=JSON.parse(localStorage.getItem(MARKER_STORE_KEY)||'[]');userMapMarkers=Array.isArray(v)?v:[];}catch(e){userMapMarkers=[];}}
+function saveUserMarkers(){try{localStorage.setItem(MARKER_STORE_KEY,JSON.stringify(userMapMarkers));}catch(e){mapToolsStatus('Не удалось сохранить метки локально.');}}
+function ensureMapToolLayers(){
+ if(!mapInstance||!mapInstance.isStyleLoaded())return;
+ if(!mapInstance.getSource('user-map-markers'))mapInstance.addSource('user-map-markers',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ if(!mapInstance.getLayer('user-map-markers-points'))mapInstance.addLayer({id:'user-map-markers-points',type:'circle',source:'user-map-markers',paint:{'circle-radius':7,'circle-color':'#f3b84b','circle-stroke-color':'#332719','circle-stroke-width':2}});
+ if(!mapInstance.getSource('user-map-measure'))mapInstance.addSource('user-map-measure',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ if(!mapInstance.getLayer('user-map-measure-fill'))mapInstance.addLayer({id:'user-map-measure-fill',type:'fill',source:'user-map-measure',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#f3b84b','fill-opacity':.18}});
+ if(!mapInstance.getLayer('user-map-measure-line'))mapInstance.addLayer({id:'user-map-measure-line',type:'line',source:'user-map-measure',paint:{'line-color':'#ffd36a','line-width':3,'line-dasharray':[2,1]}});
+ if(!mapInstance.getLayer('user-map-measure-points'))mapInstance.addLayer({id:'user-map-measure-points',type:'circle',source:'user-map-measure',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':5,'circle-color':'#fff1c7','circle-stroke-color':'#8d5b19','circle-stroke-width':2}});
+}
+function renderMapTools(){
+ if(!mapInstance||!mapInstance.isStyleLoaded())return;ensureMapToolLayers();
+ mapInstance.getSource('user-map-markers')?.setData({type:'FeatureCollection',features:userMapMarkers.map((m,i)=>({type:'Feature',properties:{name:m.name||('Метка '+(i+1)),created:m.created},geometry:{type:'Point',coordinates:m.coordinates}}))});
+ const features=measurePoints.map(c=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:c}}));
+ if(measurePoints.length>=2)features.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:measurePoints}});
+ if(mapToolMode==='area'&&measurePoints.length>=3)features.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[...measurePoints,measurePoints[0]]]}});
+ mapInstance.getSource('user-map-measure')?.setData({type:'FeatureCollection',features});
+}
+function haversine(a,b){const rad=x=>x*Math.PI/180,R=6371008.8,dLat=rad(b[1]-a[1]),dLon=rad(b[0]-a[0]),lat1=rad(a[1]),lat2=rad(b[1]);const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+function measureArea(coords){const R=6378137,rad=x=>x*Math.PI/180;let sum=0;for(let i=0;i<coords.length;i++){const a=coords[i],b=coords[(i+1)%coords.length];sum+=rad(b[0]-a[0])*(2+Math.sin(rad(a[1]))+Math.sin(rad(b[1])));}return Math.abs(sum*R*R/2);}
+function updateMeasureText(){
+ if(!measurePoints.length){mapToolsStatus('Измерение очищено. Добавь точки на карте.');return;}
+ if(mapToolMode==='distance'){let d=0;for(let i=1;i<measurePoints.length;i++)d+=haversine(measurePoints[i-1],measurePoints[i]);mapToolsStatus('Точек: '+measurePoints.length+' · расстояние: '+(d>=1000?(d/1000).toFixed(3)+' км':d.toFixed(1)+' м'));}
+ else if(mapToolMode==='area'&&measurePoints.length>=3){const a=measureArea(measurePoints);mapToolsStatus('Вершин: '+measurePoints.length+' · площадь: '+(a>=1000000?(a/1000000).toFixed(3)+' км²':a.toFixed(0)+' м²'));}
+ else mapToolsStatus('Точек: '+measurePoints.length+' · '+(mapToolMode==='area'?'для площади нужно минимум 3':'добавь ещё точку'));
+}
+function setMapToolMode(mode){
+ mapToolMode=mode;measurePoints=[];
+ const ids={browse:'mapModeBrowse',marker:'mapModeMarker',distance:'mapModeDistance',area:'mapModeArea'};
+ Object.values(ids).forEach(id=>document.getElementById(id)?.classList.toggle('active',id===ids[mode]));
+ const labels={browse:'Режим перемещения.',marker:'Нажми на карту, чтобы сохранить метку.',distance:'Нажимай на карту, чтобы измерить длину линии.',area:'Поставь минимум три точки по границе участка.'};
+ mapToolsStatus(labels[mode]);renderMapTools();if(mapInstance)mapInstance.getCanvas().style.cursor=mode==='browse'?'':'crosshair';
+}
+function handleMapToolClick(e){
+ if(mapToolMode==='browse')return;const c=[Number(e.lngLat.lng.toFixed(7)),Number(e.lngLat.lat.toFixed(7))];
+ if(mapToolMode==='marker'){userMapMarkers.push({coordinates:c,created:new Date().toISOString(),name:'Метка '+(userMapMarkers.length+1)});saveUserMarkers();renderMapTools();mapToolsStatus('Метка сохранена: '+c[1].toFixed(6)+', '+c[0].toFixed(6)+'. Всего: '+userMapMarkers.length);return;}
+ measurePoints.push(c);renderMapTools();updateMeasureText();
+}
+function exportUserMarkers(){
+ const data={type:'FeatureCollection',features:userMapMarkers.map(m=>({type:'Feature',properties:{name:m.name,created:m.created},geometry:{type:'Point',coordinates:m.coordinates}}))};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/geo+json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='arhiv-kopatelya-markers.geojson';a.click();URL.revokeObjectURL(url);
+}
+document.getElementById('mapModeBrowse')?.addEventListener('click',()=>setMapToolMode('browse'));
+document.getElementById('mapModeMarker')?.addEventListener('click',()=>setMapToolMode('marker'));
+document.getElementById('mapModeDistance')?.addEventListener('click',()=>setMapToolMode('distance'));
+document.getElementById('mapModeArea')?.addEventListener('click',()=>setMapToolMode('area'));
+document.getElementById('mapUndoPoint')?.addEventListener('click',()=>{measurePoints.pop();renderMapTools();updateMeasureText();});
+document.getElementById('mapClearMeasure')?.addEventListener('click',()=>{measurePoints=[];renderMapTools();updateMeasureText();});
+document.getElementById('mapClearMarkers')?.addEventListener('click',()=>{if(!confirm('Удалить все сохранённые метки на этом устройстве?'))return;userMapMarkers=[];saveUserMarkers();renderMapTools();mapToolsStatus('Все метки удалены.');});
+document.getElementById('mapExportMarkers')?.addEventListener('click',exportUserMarkers);
+loadUserMarkers();
+
 // GPS-навигация и запись маршрута. Координаты остаются на устройстве;
  // запись не включается без явного нажатия пользователя.
 let gpsWatchId=null,gpsTrack=[],gpsLastFix=null;
@@ -929,8 +997,9 @@ function initModernMap(){
     // Keep major roads visible above the satellite layer as part of the hybrid view.
     layers.filter(l=>l.type==='line'&&/(road|transport|highway|rail|bridge|tunnel|ferry)/i.test(l.id)).forEach(l=>{try{mapInstance.moveLayer(l.id);}catch(e){}});
     historicLoaded=true;document.getElementById('mapStatus').textContent='Гибридная карта загружена: спутник, подписи и дороги. Можно открыть карту Мещовского уезда.';
-    setupTerrainLayers();bindTerrainControls();initAnalysisZoneTools();ensureAnalysisZoneLayers();ensureTerrainCandidateLayers();ensureGpsLayers();
+    setupTerrainLayers();bindTerrainControls();initAnalysisZoneTools();ensureAnalysisZoneLayers();ensureTerrainCandidateLayers();ensureGpsLayers();ensureMapToolLayers();renderMapTools();
   });
+  mapInstance.on('click',handleMapToolClick);
   mapInstance.on('error',()=>{document.getElementById('mapStatus').textContent='Не удалось загрузить современную карту. Для офлайн-режима её нужно заранее скачать в мобильной версии приложения.';});
 }
 function applyTverLayerShift(){
