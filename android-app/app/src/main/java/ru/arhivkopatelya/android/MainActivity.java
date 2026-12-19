@@ -190,7 +190,36 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean hasMapFile() {
             File file = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "mende-tver.sqlitedb");
-            return file.isFile() && file.length() > 0;
+            if (!file.isFile() || file.length() == 0) return false;
+            SQLiteDatabase check = null;
+            Cursor cursor = null;
+            try {
+                check = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+                cursor = check.rawQuery("PRAGMA quick_check", null);
+                if (!cursor.moveToFirst() || !"ok".equalsIgnoreCase(cursor.getString(0))) return false;
+                cursor.close(); cursor = null;
+                cursor = check.rawQuery("SELECT COUNT(*) FROM tiles", null);
+                return cursor.moveToFirst() && cursor.getLong(0) > 0;
+            } catch (Exception e) {
+                return false;
+            } finally {
+                if (cursor != null) cursor.close();
+                if (check != null && check.isOpen()) check.close();
+            }
+        }
+
+        @JavascriptInterface
+        public boolean deleteMapFile(String fileName) {
+            if (!"mende-tver.sqlitedb".equals(fileName)) return false;
+            try {
+                if (mendeDatabase != null && mendeDatabase.isOpen()) mendeDatabase.close();
+                mendeDatabase = null;
+                mendeDatabasePath = null;
+                File file = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "mende-tver.sqlitedb");
+                return !file.exists() || file.delete();
+            } catch (Exception e) {
+                return false;
+            }
         }
 
         @JavascriptInterface
