@@ -635,11 +635,13 @@ async function listStoredMaps(){
    const installed=await window.ArhivMapsDesktop.listInstalled();
    if(installed.includes('mende-tver.sqlitedb')){
     const state=await window.ArhivMapsDesktop.getMendeStatus();
-    rows.push({kind:'native',id:'mende-tver-1853',name:'Карта Менде · Тверская губерния, 1853',size:state.valid?'Установлена · '+Number(state.count||0).toLocaleString('ru-RU')+' тайлов':('Файл повреждён или не читается · '+(state.reason||'ошибка SQLite'))});
+    const size=state.bytes?(state.bytes/1048576).toFixed(1)+' МБ · ':'';
+    rows.push({kind:'native',id:'mende-tver-1853',file:'mende-tver.sqlitedb',name:'Карта Менде · Тверская губерния, 1853',valid:Boolean(state.valid),size:state.valid?size+Number(state.count||0).toLocaleString('ru-RU')+' тайлов · SQLite '+(state.integrity||'проверена'):('Проверка не пройдена · '+(state.reason||'ошибка SQLite'))});
    }
    if(installed.includes('voysko-donskoe-1865.sqlitedb')){
     const state=await window.ArhivMapsDesktop.getDon1865Status();
-    rows.push({kind:'native',id:'don-1865',name:'Земля Войска Донского · 1865',size:state.installed?'Установлена · '+Number(state.count||0).toLocaleString('ru-RU')+' тайлов':('Файл не прошёл проверку · '+(state.error||'ошибка SQLite'))});
+    const size=state.bytes?(state.bytes/1048576).toFixed(1)+' МБ · ':'';
+    rows.push({kind:'native',id:'don-1865',file:'voysko-donskoe-1865.sqlitedb',name:'Земля Войска Донского · 1865',valid:Boolean(state.valid),size:state.valid?size+Number(state.count||0).toLocaleString('ru-RU')+' тайлов · SQLite '+(state.integrity||'проверена'):('Проверка не пройдена · '+(state.error||'ошибка SQLite'))});
    }
   }catch(e){rows.push({kind:'notice',name:'Нативные офлайн-карты',size:'Не удалось проверить состояние: '+(e.message||String(e))});}
  }else if(window.ArhivMapsAndroid){
@@ -649,11 +651,10 @@ async function listStoredMaps(){
  host.innerHTML=rows.map(m=>{
   if(m.kind==='notice')return '<div class="actions"><span>'+esc(m.name)+' · '+esc(m.size)+'</span></div>';
   if(m.kind==='native'){
-   const valid=!/повреждён|не читается|не прошёл проверку/i.test(m.size);
    const action=m.id==='mende-tver-1853'?'openTverHistoricMap()':'openDon1865Map()';
-   return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span>'+(valid?'<button class="btn" type="button" onclick="'+action+'">Открыть на карте</button>':'<span class="tag">Требуется переустановка</span>')+'</div>';
+   return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span>'+(m.valid?'<button class="btn" type="button" onclick="'+action+'">Открыть на карте</button>':'<span class="tag">Требуется переустановка</span>')+(window.ArhivMapsDesktop?'<button class="btn danger" type="button" onclick="deleteNativeMap(\\''+esc(m.file)+'\\')">Удалить файл</button>':'')+'</div>';
   }
-  return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span><button class="btn" type="button" onclick="openStoredMap(\''+esc(m.id)+'\')">Открыть на карте</button><button class="btn" type="button" onclick="deleteStoredMap(\''+esc(m.id)+'\')">Удалить</button></div>';
+  return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span><button class="btn" type="button" onclick="openStoredMap(\\''+esc(m.id)+'\\')">Открыть на карте</button><button class="btn" type="button" onclick="deleteStoredMap(\\''+esc(m.id)+'\\')">Удалить</button></div>';
  }).join('');
 }
 async function downloadSheet(id){
@@ -674,6 +675,20 @@ async function openStoredMap(id){
  catch(e){alert('Не удалось открыть сохранённый лист.');}
 }
 async function deleteStoredMap(id){try{const db=await openMapsDB();const tx=db.transaction('maps','readwrite');tx.objectStore('maps').delete(id);tx.oncomplete=()=>listStoredMaps();}catch(e){alert('Не удалось удалить лист.');}}
+async function deleteNativeMap(fileName){
+ if(!window.ArhivMapsDesktop?.deleteMap){alert('Удаление SQLite-файлов доступно в установленной версии приложения.');return;}
+ const title=fileName==='mende-tver.sqlitedb'?'карту Менде':'карту Войска Донского';
+ if(!confirm('Удалить '+title+' с устройства? Файл придётся скачивать заново.'))return;
+ try{
+  await window.ArhivMapsDesktop.deleteMap(fileName);
+  const layerId=fileName==='mende-tver.sqlitedb'?'tver-mende-1853-layer':'don1865-local-layer';
+  const sourceId=fileName==='mende-tver.sqlitedb'?'tver-mende-1853-source':'don1865-local-source';
+  if(mapInstance?.getLayer(layerId))mapInstance.removeLayer(layerId);
+  if(mapInstance?.getSource(sourceId))mapInstance.removeSource(sourceId);
+  await listStoredMaps();
+  const status=document.getElementById('tverLayerStatus');if(status)status.textContent='Файл карты удалён с устройства.';
+ }catch(e){alert('Не удалось удалить карту: '+(e.message||String(e)));}
+}
 
 /* Локальная разметка: географические координаты считываются с карты MapLibre. */
 const ANALYSIS_ZONE_STORAGE='archivKopatelya.analysisZones.v1';
@@ -1252,8 +1267,12 @@ try{
  if(Number.isFinite(saved.north))document.getElementById('overlayShiftNorth').value=Math.max(-3000,Math.min(3000,saved.north));
 }catch(e){}
 updateShiftLabels();
-document.getElementById('overlayOpacity').addEventListener('input',function(){
+const opacityControl=document.getElementById('overlayOpacity');
+try{const savedOpacity=localStorage.getItem('archivKopatelya.overlayOpacity');if(savedOpacity!==null&&Number.isFinite(Number(savedOpacity)))opacityControl.value=String(Math.max(0,Math.min(100,Number(savedOpacity))));}catch(e){}
+document.getElementById('opacityValue').textContent=opacityControl.value+'%';
+opacityControl.addEventListener('input',function(){
   document.getElementById('opacityValue').textContent=this.value+'%';
+  try{localStorage.setItem('archivKopatelya.overlayOpacity',this.value);}catch(e){}
   if(mapInstance&&mapInstance.getLayer('historic-raster'))mapInstance.setPaintProperty('historic-raster','raster-opacity',Number(this.value)/100);if(mapInstance&&mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setPaintProperty('tver-mende-1853-layer','raster-opacity',Number(this.value)/100);if(mapInstance&&mapInstance.getLayer('don1865-local-layer'))mapInstance.setPaintProperty('don1865-local-layer','raster-opacity',Number(this.value)/100);
 });
 document.getElementById('removeOverlay').addEventListener('click',function(){
