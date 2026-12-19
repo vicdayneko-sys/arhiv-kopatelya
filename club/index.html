@@ -252,7 +252,7 @@ button,[role=button]{-webkit-appearance:none}
 <label class="tile"><input type="checkbox" class="ai-clue" value="relief" style="width:auto"> На местности заметны террасы / изменения рельефа</label>
 </div></div>
 <div class="field"><label for="aiNotes">Дополнительные наблюдения</label><textarea id="aiNotes" maxlength="1000" placeholder="Что именно видно, на каких листах и годах…"></textarea></div>
-<div class="notice"><b>Перед запуском:</b> выдели зону на карте. Если используешь Windows-приложение, сначала запусти локальный спутниковый анализ в разделе карты. Результаты распознавания и рельеф будут автоматически добавлены к архивному поиску, если доступны.</div>
+<div class="notice"><b>Перед запуском:</b> комплексный ИИ-анализ работает в Windows-приложении при запущенной Ollama и установленной модели qwen2.5vl:3b. Интернет нужен только для поиска открытых исторических каталогов. Спутниковые кандидаты и данные рельефа добавляются автоматически, если доступны.</div>
 <div class="row"><button id="runArchiveResearch" type="button">Запустить комплексный ИИ-анализ</button><button id="resetMapAnalysis" type="button" class="secondary">Сбросить</button></div>
 <div id="archiveResearchResults" class="empty" aria-live="polite">Укажи регион и название района, отметь наблюдаемые признаки и запусти анализ. Результат покажет источники, совпадения и ограничения данных.</div>
 </div>
@@ -278,7 +278,6 @@ button,[role=button]{-webkit-appearance:none}
 </main>
 <footer><div class="shell">© 2026 Архив Копателя · <a href="../">Публичный сайт приложения</a></div></footer>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
-<script src="./ai-config.js"></script>
 <script src="./mende-config.js"></script>
 <script>
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -321,8 +320,7 @@ renderArchiveSources();
 
 
 
-// Настоящий ИИ-поиск выполняется на защищённом Cloudflare Worker.
-// URL сервера задаётся в club/ai-config.js после развёртывания.
+// Комплексный анализ выполняется локально в Windows-приложении через Ollama.
 async function collectIntegratedMapContext(){
  const bundle={terrain:null,satelliteCandidates:[],selectedZone:Boolean(getSelectedZoneBounds())};
  const candidates=analysisZones.filter(z=>z.feature?.properties?.source==='local-ai').slice(-12);
@@ -365,30 +363,27 @@ async function runArchiveResearch(){
  const out=document.getElementById('archiveResearchResults');
  const area=document.getElementById('aiArea').value.trim();
  if(!area){out.innerHTML='<p class="empty">Сначала укажи название деревни, района или исторического уезда.</p>';return;}
- const endpoint=window.ARCHIV_AI_ENDPOINT||'';
- if(!endpoint){out.innerHTML='<div class="tile"><b>ИИ-сервер не подключён</b><p>Проверь адрес защищённого Worker в настройках проекта.</p></div>';return;}
+ if(!window.ArhivMapsDesktop||typeof window.ArhivMapsDesktop.researchArchive!=='function'){
+  out.innerHTML='<div class="tile"><b>Нужна Windows-версия приложения</b><p>Локальная нейросеть запускается через Ollama на компьютере. В браузерной версии нет доступа к локальному процессу Ollama. Открой установленное приложение и проверь статус «Локальный ИИ готов».</p></div>';return;
+ }
  const clues=[...document.querySelectorAll('.ai-clue:checked')].map(x=>x.value);
- const context=await collectIntegratedMapContext();
- const payload={
-  region:document.getElementById('aiRegion').value,area,
-  period:document.getElementById('aiPeriod').value,
-  notes:document.getElementById('aiNotes').value.trim(),clues,
-  terrain:context.terrain,
-  satelliteCandidates:context.satelliteCandidates,
-  selectedZone:context.selectedZone,
-  terrainError:context.terrainError||''
- };
- button.disabled=true;button.textContent='Сопоставляю карту, рельеф и источники…';
- out.innerHTML='<p class="small">Собираю доступные данные рельефа и спутникового анализа, затем ищу исторические издания и картографические записи. Поиск может занять до минуты.</p>';
+ button.disabled=true;button.textContent='Собираю архивные источники и запускаю локальную модель…';
+ out.innerHTML='<p class="small">Собираю рельеф и результаты спутникового анализа, ищу записи в Internet Archive, Google Books и исторической карте. Затем Qwen выполнит локальное сопоставление. Это может занять несколько минут.</p>';
  try{
-  const response=await fetch(endpoint.replace(/\/$/,'')+'/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'Ошибка сервера '+response.status);
+  const context=await collectIntegratedMapContext();
+  const payload={
+   region:document.getElementById('aiRegion').value,area,
+   period:document.getElementById('aiPeriod').value,
+   notes:document.getElementById('aiNotes').value.trim(),clues,
+   terrain:context.terrain,satelliteCandidates:context.satelliteCandidates,
+   selectedZone:context.selectedZone,terrainError:context.terrainError||''
+  };
+  const data=await window.ArhivMapsDesktop.researchArchive(payload);
   const hits=(data.sources||[]).map(s=>'<div class="tile" style="margin:10px 0"><b>'+esc(s.title||'Без названия')+'</b><p class="small">'+esc(s.description||'')+'</p><p class="small">Источник: '+esc(s.provider||'')+' · '+esc(s.date||'Дата не указана')+'</p>'+(s.url?'<a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">Открыть запись источника</a>':'')+'</div>').join('');
   const used=data.contextUsed||{};
   const contextLine='Учтено: '+(used.clues||0)+' отмеченных признаков · '+(used.terrain?'данные рельефа':'без данных рельефа')+' · '+(used.satelliteCandidates||0)+' спутниковых кандидатов · '+(used.selectedZone?'выделенная зона выбрана':'зона не выбрана')+'.';
-  out.innerHTML='<div class="tile"><span class="tag">Комплексный анализ · '+esc(data.model||'ИИ-модель')+'</span><h3>Результат исследования</h3><p class="small">'+esc(contextLine)+'</p><div style="white-space:pre-wrap">'+esc(data.analysis||'Модель не вернула текстовый анализ.')+'</div></div><h3>Найденные источники ('+(data.sources||[]).length+')</h3>'+(hits||'<p class="small">По заданному запросу в подключённых открытых каталогах совпадений не найдено.</p>')+'<p class="small">Каталоги неполные. Отсутствие совпадения не доказывает отсутствие поселения. Современная гидрография и рельеф не подтверждают историческое назначение участка.</p>';
- }catch(error){out.innerHTML='<div class="tile"><b>Не удалось выполнить комплексный ИИ-анализ</b><p>'+esc(error.message)+'</p><p class="small">Проверь доступность Worker и повтори запрос.</p></div>';}
+  out.innerHTML='<div class="tile"><span class="tag">Локальный анализ · '+esc(data.model||'Ollama')+'</span><h3>Результат исследования</h3><p class="small">'+esc(contextLine)+'</p><div style="white-space:pre-wrap">'+esc(data.analysis||'Модель не вернула текстовый анализ.')+'</div></div><h3>Найденные источники ('+(data.sources||[]).length+')</h3>'+(hits||'<p class="small">По заданному запросу в открытых каталогах совпадений не найдено.</p>')+'<p class="small">Каталоги неполные. Отсутствие совпадения не доказывает отсутствие поселения. Современная гидрография и рельеф не подтверждают историческое назначение участка.</p>';
+ }catch(error){out.innerHTML='<div class="tile"><b>Не удалось выполнить комплексный ИИ-анализ</b><p>'+esc(error.message)+'</p><p class="small">Проверь, что Ollama запущена и модель qwen2.5vl:3b установлена.</p></div>';}
  finally{button.disabled=false;button.textContent='Запустить комплексный ИИ-анализ';}
 }
 document.getElementById('runArchiveResearch').addEventListener('click',runArchiveResearch);
