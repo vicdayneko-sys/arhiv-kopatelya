@@ -526,32 +526,67 @@ async function analyzeLastZone(){
 
  button.disabled=true;setLocalAiStatus('Готовим точный снимок выделенной зоны…');
  try{
-  const crop=document.createElement('canvas');crop.width=width;crop.height=height;
-  const ctx=crop.getContext('2d');
-  if(!ctx)throw new Error('Не удалось создать изображение для анализа.');
-  ctx.drawImage(canvas,left,top,width,height,0,0,width,height);
-  const dataUrl=crop.toDataURL('image/jpeg',0.9),base64=dataUrl.split(',')[1];
-  if(!base64)throw new Error('Не удалось получить изображение карты. Обнови карту и попробуй снова.');
-  setLocalAiStatus('Модель анализирует именно выделенный фрагмент…');
-  const result=await window.ArhivMapsDesktop.analyzeSatelliteImage(base64,document.getElementById('analysisZoneType').value,zone.name||'');
+  // Делим область на 4 перекрывающихся фрагмента: мелкие признаки
+  // не должны теряться, когда модель уменьшает большой кадр целиком.
+  const tileW=Math.min(width,Math.max(48,Math.ceil(width*0.56)));
+  const tileH=Math.min(height,Math.max(48,Math.ceil(height*0.56)));
+  const startsX=[0,Math.max(0,width-tileW)],startsY=[0,Math.max(0,height-tileH)];
+  const candidates=[];
+  const category=document.getElementById('analysisZoneType').value;
+  let tileNumber=0;
+  for(let row=0;row<2;row++)for(let col=0;col<2;col++){
+   tileNumber++;
+   const tileLeft=startsX[col],tileTop=startsY[row];
+   const tile=document.createElement('canvas');tile.width=tileW;tile.height=tileH;
+   const tileCtx=tile.getContext('2d');
+   if(!tileCtx)throw new Error('Не удалось подготовить фрагмент для анализа.');
+   tileCtx.drawImage(canvas,left+tileLeft,top+tileTop,tileW,tileH,0,0,tileW,tileH);
+   const base64=tile.toDataURL('image/jpeg',0.92).split(',')[1];
+   if(!base64)throw new Error('Не удалось получить изображение фрагмента '+tileNumber+'.');
+   setLocalAiStatus('ИИ проверяет фрагмент '+tileNumber+' из 4. Это займёт дольше обычного…');
+   const result=await window.ArhivMapsDesktop.analyzeSatelliteImage(
+    base64,category,(zone.name||'')+'; фрагмент '+tileNumber+' из 4, анализируй только видимые признаки'
+   );
+   for(const item of result.detections||[]){
+    if(!Array.isArray(item.bbox)||item.bbox.length!==4)continue;
+    const b=item.bbox.map(v=>Math.max(0,Math.min(1000,Number(v)||0))/1000);
+    if(b[2]<=b[0]||b[3]<=b[1])continue;
+    candidates.push({
+     box:[tileLeft+b[0]*tileW,tileTop+b[1]*tileH,tileLeft+b[2]*tileW,tileTop+b[3]*tileH],
+     confidence:Math.max(0,Math.min(1,Number(item.confidence)||0)),
+     evidence:String(item.evidence||'').slice(0,400)
+    });
+   }
+  }
+  // Убираем повторные кандидаты, попавшие в перекрытие соседних фрагментов.
+  const intersectionOverUnion=(a,b)=>{
+   const x1=Math.max(a[0],b[0]),y1=Math.max(a[1],b[1]),x2=Math.min(a[2],b[2]),y2=Math.min(a[3],b[3]);
+   const intersection=Math.max(0,x2-x1)*Math.max(0,y2-y1);
+   const areaA=Math.max(0,a[2]-a[0])*Math.max(0,a[3]-a[1]);
+   const areaB=Math.max(0,b[2]-b[0])*Math.max(0,b[3]-b[1]);
+   return intersection/Math.max(1,areaA+areaB-intersection);
+  };
+  candidates.sort((a,b)=>b.confidence-a.confidence);
+  const unique=[];
+  for(const candidate of candidates){
+   if(unique.some(existing=>intersectionOverUnion(existing.box,candidate.box)>0.35))continue;
+   unique.push(candidate);
+  }
   let added=0;
-  for(const item of result.detections||[]){
-   if(!Array.isArray(item.bbox)||item.bbox.length!==4)continue;
-   const b=item.bbox.map(v=>Math.max(0,Math.min(1,Number(v)/1000)));
-   if(b[2]<=b[0]||b[3]<=b[1])continue;
-   // Сначала возвращаем физические пиксели crop в CSS-пиксели canvas,
-   // затем учитываем положение canvas внутри контейнера карты.
-   const x1=offsetX+(left+b[0]*width)/scaleX;
-   const y1=offsetY+(top+b[1]*height)/scaleY;
-   const x2=offsetX+(left+b[2]*width)/scaleX;
-   const y2=offsetY+(top+b[3]*height)/scaleY;
+  for(const item of unique){
+   const b=item.box.map((v,i)=>Math.max(0,Math.min(i%2===0?width:height,v)));
+   // Координаты кандидата относятся к исходному crop, а не к отдельному тайлу.
+   const x1=offsetX+(left+b[0])/scaleX;
+   const y1=offsetY+(top+b[1])/scaleY;
+   const x2=offsetX+(left+b[2])/scaleX;
+   const y2=offsetY+(top+b[3])/scaleY;
    const nw=mapInstance.unproject([x1,y1]),se=mapInstance.unproject([x2,y2]);
    const feature=rectangleFeature(nw,se,{type:zone.type,source:'local-ai',confidence:item.confidence,evidence:item.evidence});
    analysisZones.push({id:'ai-'+Date.now()+'-'+added,type:zone.type,name:(zone.type==='churches'?'Возможная церковь':'Возможный след поселения')+' · '+Math.round(item.confidence*100)+'%',createdAt:new Date().toISOString(),feature});
    added++;
   }
   saveAnalysisZones();updateAnalysisZoneSource();refreshAnalysisZoneList();
-  setLocalAiStatus(added?'Готово. Модель предложила '+added+' зон. Теперь рамки привязаны к правильным координатам карты. Проверь каждую вручную: спутниковый снимок не подтверждает историческое назначение объекта.':'Модель не нашла кандидатов в этом фрагменте. Это не доказывает отсутствие исторического объекта.');
+  setLocalAiStatus(added?'Готово. Модель предложила '+added+' зон. Теперь рамки привязаны к правильным координатам карты. Проверь каждую вручную: спутниковый снимок не подтверждает историческое назначение объекта.':'Модель проверила 4 фрагмента, но кандидатов не нашла. Это не доказывает отсутствие исторического объекта; проверь масштаб снимка и доступность визуальных следов.');
  }catch(error){setLocalAiStatus('Ошибка анализа: '+String(error.message||error));}
  finally{button.disabled=!localAiReady||!analysisZones.length;}
 }
