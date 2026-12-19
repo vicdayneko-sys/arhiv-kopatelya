@@ -1,6 +1,9 @@
-const { app, BrowserWindow, shell, ipcMain, protocol } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, protocol, dialog } = require('electron');
 const { DatabaseSync } = require('node:sqlite');
-protocol.registerSchemesAsPrivileged([{ scheme: 'mende', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'mende', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
+  { scheme: 'don1865', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
+]);
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
@@ -14,6 +17,18 @@ const allowedHosts = new Set([
 
 let mendeDb = null;
 let mendeDbPath = '';
+let don1865Db = null;
+let don1865DbPath = '';
+function getDon1865Db() {
+  const file = path.join(app.getPath('userData'), 'maps', 'voysko-donskoe-1865.sqlitedb');
+  if (!fs.existsSync(file)) return null;
+  if (!don1865Db || don1865DbPath !== file) {
+    try { if (don1865Db) don1865Db.close(); } catch {}
+    don1865Db = new DatabaseSync(file, { readOnly: true });
+    don1865DbPath = file;
+  }
+  return don1865Db;
+}
 function getMendeDb() {
   const file = path.join(app.getPath('userData'), 'maps', 'mende-tver.sqlitedb');
   if (!fs.existsSync(file)) return null;
@@ -86,6 +101,44 @@ ipcMain.handle('maps:start-download', async (event, payload) => {
   const target = path.join(folder, fileName);
   const result = await requestFile(url, target, event.sender);
   return { ...result, path: target };
+});
+
+ipcMain.handle('maps:import-don1865', async () => {
+  const result = await dialog.showOpenDialog({
+    title: 'Выбери базу карты Войска Донского',
+    properties: ['openFile'],
+    filters: [{ name: 'SQLite database', extensions: ['sqlitedb', 'sqlite', 'db'] }]
+  });
+  if (result.canceled || !result.filePaths[0]) return { canceled: true };
+  const source = result.filePaths[0];
+  let check;
+  try {
+    check = new DatabaseSync(source, { readOnly: true });
+    const hasTiles = check.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='tiles'").get();
+    if (!hasTiles) throw new Error('В выбранном файле нет таблицы tiles.');
+    const stats = check.prepare('SELECT COUNT(*) AS count, MIN(z) AS minZoom, MAX(z) AS maxZoom FROM tiles').get();
+    if (!stats.count) throw new Error('В базе нет растровых тайлов.');
+    const sample = check.prepare('SELECT image FROM tiles LIMIT 1').get();
+    const bytes = sample && sample.image ? Buffer.from(sample.image) : Buffer.alloc(0);
+    if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error('Тайлы не распознаны как JPEG.');
+    check.close(); check = null;
+    const folder = path.join(app.getPath('userData'), 'maps');
+    fs.mkdirSync(folder, { recursive: true });
+    const target = path.join(folder, 'voysko-donskoe-1865.sqlitedb');
+    try { if (don1865Db) don1865Db.close(); } catch {}
+    don1865Db = null; don1865DbPath = '';
+    fs.copyFileSync(source, target);
+    return { installed: true, fileName: path.basename(target), bytes: fs.statSync(target).size, ...stats };
+  } finally { try { if (check) check.close(); } catch {} }
+});
+
+ipcMain.handle('maps:don1865-status', async () => {
+  try {
+    const db = getDon1865Db();
+    if (!db) return { installed: false };
+    const stats = db.prepare('SELECT COUNT(*) AS count, MIN(z) AS minZoom, MAX(z) AS maxZoom FROM tiles').get();
+    return { installed: true, ...stats };
+  } catch (error) { return { installed: false, error: String(error && error.message || error) }; }
 });
 
 // Локальный ИИ: Ollama доступен только на этом компьютере (127.0.0.1).
@@ -360,6 +413,27 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
 }
 app.whenReady().then(() => {
+  protocol.handle('don1865', async request => {
+    try {
+      const url = new URL(request.url);
+      if (url.hostname !== 'tiles') return new Response('', { status: 404 });
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (parts.length !== 3) return new Response('', { status: 404 });
+      const z = Number(parts[0]), x = Number(parts[1]), y = Number(parts[2].replace(/\\.jpg$/i, ''));
+      if (![z, x, y].every(Number.isInteger) || z < 5 || z > 10 || x < 0 || y < 0) return new Response('', { status: 404 });
+      const db = getDon1865Db();
+      if (!db) return new Response('Don map database is not installed', { status: 404 });
+      // The packaged SQLite uses inverted zoom levels: sqlite z = 17 - MapLibre z.
+      const row = db.prepare('SELECT image FROM tiles WHERE x=? AND y=? AND z=? ORDER BY s LIMIT 1').get(x, y, 17 - z);
+      if (!row || !row.image) return new Response('Don map tile not found', { status: 404 });
+      const image = Buffer.from(row.image);
+      if (image.length < 4 || image[0] !== 0xff || image[1] !== 0xd8) return new Response('Don map tile is invalid', { status: 500 });
+      return new Response(image, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
+    } catch (error) {
+      console.error('[Don1865] Tile handler failed:', error);
+      return new Response('Don map tile handler failed', { status: 500 });
+    }
+  });
   protocol.handle('mende', async request => {
     try {
       const url = new URL(request.url);
