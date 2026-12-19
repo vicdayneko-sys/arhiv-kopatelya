@@ -620,8 +620,41 @@ async function downloadMeshchovskMap(){
  }catch(e){alert('Не удалось сохранить карту: '+(e?.message||String(e))+'\nПроверь, разрешено ли этому сайту локальное хранилище в браузере.');}
 }
 async function listStoredMaps(){
- try{const db=await openMapsDB();const tx=db.transaction('maps','readonly');const req=tx.objectStore('maps').getAll();req.onsuccess=()=>{const items=req.result||[];document.getElementById('downloadedMaps').innerHTML=items.length?items.map(m=>`<div class="actions"><span>${esc(m.name)} · ${esc(m.sizeLabel||'сохранена')}</span><button class="btn" onclick="openStoredMap('${esc(m.id)}')">Открыть на карте</button><button class="btn" onclick="deleteStoredMap('${esc(m.id)}')">Удалить</button></div>`).join(''):'Пока нет скачанных исторических карт.';};}
- catch(e){document.getElementById('downloadedMaps').textContent='Локальное хранилище недоступно. Открой приложение через браузер, а не в режиме предпросмотра.';}
+ const host=document.getElementById('downloadedMaps');if(!host)return;
+ const rows=[];
+ try{
+  const db=await openMapsDB();
+  const items=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('maps','readonly'),req=tx.objectStore('maps').getAll();
+   req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);
+  });
+  for(const m of items)rows.push({kind:'browser',id:m.id,name:m.name||'Историческая карта',size:m.sizeLabel||'Сохранена на устройстве'});
+ }catch(e){rows.push({kind:'notice',name:'Браузерное хранилище',size:'Недоступно в этом режиме'});}
+ if(window.ArhivMapsDesktop){
+  try{
+   const installed=await window.ArhivMapsDesktop.listInstalled();
+   if(installed.includes('mende-tver.sqlitedb')){
+    const state=await window.ArhivMapsDesktop.getMendeStatus();
+    rows.push({kind:'native',id:'mende-tver-1853',name:'Карта Менде · Тверская губерния, 1853',size:state.valid?'Установлена · '+Number(state.count||0).toLocaleString('ru-RU')+' тайлов':('Файл повреждён или не читается · '+(state.reason||'ошибка SQLite'))});
+   }
+   if(installed.includes('voysko-donskoe-1865.sqlitedb')){
+    const state=await window.ArhivMapsDesktop.getDon1865Status();
+    rows.push({kind:'native',id:'don-1865',name:'Земля Войска Донского · 1865',size:state.installed?'Установлена · '+Number(state.count||0).toLocaleString('ru-RU')+' тайлов':('Файл не прошёл проверку · '+(state.error||'ошибка SQLite'))});
+   }
+  }catch(e){rows.push({kind:'notice',name:'Нативные офлайн-карты',size:'Не удалось проверить состояние: '+(e.message||String(e))});}
+ }else if(window.ArhivMapsAndroid){
+  try{if(window.ArhivMapsAndroid.hasMapFile())rows.push({kind:'native',id:'mende-tver-1853',name:'Карта Менде · Тверская губерния, 1853',size:'Установлена на устройстве'});}catch(e){}
+ }
+ if(!rows.length){host.textContent='Пока нет скачанных исторических карт.';return;}
+ host.innerHTML=rows.map(m=>{
+  if(m.kind==='notice')return '<div class="actions"><span>'+esc(m.name)+' · '+esc(m.size)+'</span></div>';
+  if(m.kind==='native'){
+   const valid=!/повреждён|не читается|не прошёл проверку/i.test(m.size);
+   const action=m.id==='mende-tver-1853'?'openTverHistoricMap()':'openDon1865Map()';
+   return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span>'+(valid?'<button class="btn" type="button" onclick="'+action+'">Открыть на карте</button>':'<span class="tag">Требуется переустановка</span>')+'</div>';
+  }
+  return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span><button class="btn" type="button" onclick="openStoredMap(\''+esc(m.id)+'\')">Открыть на карте</button><button class="btn" type="button" onclick="deleteStoredMap(\''+esc(m.id)+'\')">Удалить</button></div>';
+ }).join('');
 }
 async function downloadSheet(id){
  try{
