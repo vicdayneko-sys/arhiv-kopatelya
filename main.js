@@ -165,7 +165,7 @@ async function fetchResearchJson(url, options = {}) {
 }
 async function searchResearchOverpass(endpoint, name, bbox, provider) {
   try {
-    const escaped = name.replace(/[.*+?^$|(){}[\]\\]/g, '\\ipcMain.handle('mende:get-status', async () => {').replace(/"/g, '\\"');
+    const escaped = name.replace(/[.*+?^$|(){}[\]\\]/g, '\\$&').replace(/"/g, '\\"');
     const box = bbox.join(',');
     const query = '[out:json][timeout:15];(nwr["name"~"(?i)' + escaped + '"](' + box + ');nwr["old_name"~"(?i)' + escaped + '"](' + box + ');nwr["alt_name"~"(?i)' + escaped + '"](' + box + '););out tags;';
     const data = await fetchResearchJson(endpoint, {
