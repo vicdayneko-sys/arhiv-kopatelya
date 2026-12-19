@@ -143,6 +143,7 @@ button,[role=button]{-webkit-appearance:none}
       <button type="button" id="analyzeLastZone" disabled>Анализировать выделенную зону</button>
     </div>
     <div class="analysis-zone-status" id="localAiStatus" aria-live="polite">Локальный ИИ ещё не проверен. Для работы потребуется Ollama и модель Qwen2.5-VL 3B.</div>
+    <p class="small">Подготовка Windows: установи Ollama с официального сайта, затем открой PowerShell и выполни <code>ollama pull qwen2.5vl:3b</code>. Загрузка модели занимает около 3,2 ГБ. После установки нажми «Проверить локальный ИИ». Веб-версия сайта эту функцию не запускает.</p>
     <div class="analysis-zone-status" id="analysisZoneStatus" aria-live="polite">Нажми «Выделить область», затем зажми левую кнопку мыши и протяни прямоугольник по карте.</div>
     <div id="analysisZoneList" class="small" style="margin-top:8px"></div>
   </div>
