@@ -1,3 +1,4 @@
+// Desktop build 2.5.4: offline SQLite map import and tile protocol support.
 const { app, BrowserWindow, shell, ipcMain, protocol, dialog } = require('electron');
 const { DatabaseSync } = require('node:sqlite');
 protocol.registerSchemesAsPrivileged([
