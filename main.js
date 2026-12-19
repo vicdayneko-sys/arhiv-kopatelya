@@ -183,8 +183,8 @@ async function searchResearchOverpass(endpoint, name, bbox, provider) {
       return {
         provider, title: cleanResearchText(title, 180),
         description: cleanResearchText((details ? details + '. ' : '') + (provider === 'OpenHistoricalMap' ? 'Историческая картографическая запись; полнота покрытия ограничена.' : 'Современная картографическая запись; тождество историческому поселению не установлено.'), 450),
-        date,
-        url: provider === 'OpenHistoricalMap' ? 'https://www.openhistoricalmap.org/' : 'https://www.openstreetmap.org/'
+        date, objectType: el.type, objectId: el.id,
+        url: (provider === 'OpenHistoricalMap' ? 'https://www.openhistoricalmap.org/' : 'https://www.openstreetmap.org/') + el.type + '/' + el.id
       };
     });
   } catch { return []; }
@@ -203,13 +203,16 @@ ipcMain.handle('ai:archive-research', async (_event, payload) => {
   const clueLabels = { road:'старая дорога или развилка', water:'близость реки или водоёма', field:'необычные границы полей', yard:'следы дворов или группы построек', mill:'мельница или плотина', church:'церковь, часовня или кладбище', multi:'объект присутствует на ранней карте и отсутствует на поздней', relief:'террасы или изменения рельефа' };
   const clues = Array.isArray(payload.clues) ? payload.clues.filter(x => Object.prototype.hasOwnProperty.call(clueLabels, x)).slice(0, 8) : [];
   const terrainRaw = payload.terrain && typeof payload.terrain === 'object' ? payload.terrain : null;
+  const nullableNumber = value => value === null || value === undefined || value === '' ? null : (Number.isFinite(Number(value)) ? Number(value) : null);
   const terrain = terrainRaw ? {
     sampleCount: Math.max(0, Math.min(49, Number(terrainRaw.sampleCount) || 0)),
-    minElevation: Number.isFinite(Number(terrainRaw.minElevation)) ? Number(terrainRaw.minElevation) : null,
-    maxElevation: Number.isFinite(Number(terrainRaw.maxElevation)) ? Number(terrainRaw.maxElevation) : null,
-    meanElevation: Number.isFinite(Number(terrainRaw.meanElevation)) ? Number(terrainRaw.meanElevation) : null,
-    reliefRange: Number.isFinite(Number(terrainRaw.reliefRange)) ? Number(terrainRaw.reliefRange) : null,
-    waterGridHits: Math.max(0, Math.min(25, Number(terrainRaw.waterGridHits) || 0))
+    minElevation: nullableNumber(terrainRaw.minElevation),
+    maxElevation: nullableNumber(terrainRaw.maxElevation),
+    meanElevation: nullableNumber(terrainRaw.meanElevation),
+    reliefRange: nullableNumber(terrainRaw.reliefRange),
+    waterGridHits: Math.max(0, Math.min(25, Number(terrainRaw.waterGridHits) || 0)),
+    waterGridTotal: Math.max(0, Math.min(25, Number(terrainRaw.waterGridTotal) || 0)),
+    samplingArea: cleanResearchText(terrainRaw.samplingArea || 'не указана', 40)
   } : null;
   const satelliteCandidates = Array.isArray(payload.satelliteCandidates) ? payload.satelliteCandidates.slice(0, 12).map(x => ({
     confidence: Math.max(0, Math.min(1, Number(x.confidence) || 0)),
@@ -256,22 +259,28 @@ ipcMain.handle('ai:archive-research', async (_event, payload) => {
   }).slice(0, 24);
   const prompt = [
     'Ты историко-библиографический помощник. Отвечай по-русски.',
-    'Не выдумывай названия деревень, документы, даты, архивные шифры или координаты.',
-    'Отделяй подтверждённые сведения из найденных записей от предположений.',
+    'Не выдумывай названия деревень, документы, даты, архивные шифры, координаты, дороги, развилки, реки или исторические события.',
+    'В этой версии каталоги дают преимущественно библиографические метаданные, а не полный текст книг. Нельзя утверждать, что документ содержит упоминание деревни, если это прямо не видно в названии или описании записи.',
+    'Ни одна запись не считается подтверждением исторического факта только потому, что она появилась в поисковой выдаче. Называй их библиографическими кандидатами для ручной проверки.',
+    'Отмеченные признаки — это наблюдения пользователя, а не подтверждённые факты. Не превращай отметку «старая дорога» в утверждение, что дорога существовала исторически.',
+    'Не выводи из пользовательских заметок и отметок несуществующие архивные документы или картографические объекты.',
     'Отсутствие результата в каталоге не доказывает, что поселения не существовало или исчезло.',
-    'Сопоставляй исторические записи, спутниковые визуальные наблюдения, рельеф и водную сеть, но не складывай признаки в выдуманную вероятность.',
+    'Сопоставляй библиографические записи, спутниковые визуальные наблюдения, рельеф и водную сеть, но не складывай признаки в выдуманную вероятность.',
     'Современная гидрография не равна историческому руслу. Ровная поверхность сама по себе не доказывает поселение.',
     'Спутниковые кандидаты получены локальной моделью компьютерного зрения и могут быть ошибочными. Не подтверждай по ним возраст, назначение или историческое название.',
-    'Раздели ответ на: подтверждённые записи; картографические совпадения; природный контекст; визуальные гипотезы; что проверить дальше; ограничения.',
+    'Раздели ответ на: библиографические кандидаты; картографические совпадения; природный контекст; визуальные гипотезы; что проверить дальше; ограничения. Если фактических подтверждений нет, прямо напиши: «Подтверждённых записей в полученных данных нет».',
     'Не указывай точные координаты, маршруты к археологическим объектам и не предлагай копать на памятниках или охраняемых территориях.',
     'Регион: ' + region.label, 'Запрос: ' + area, 'Период: ' + cleanResearchText(payload.period || 'не указан', 80),
-    'Наблюдения: ' + (clues.map(x => clueLabels[x]).join(', ') || 'не указаны'),
-    'Данные рельефа: ' + JSON.stringify(terrain),
-    'Современные водные объекты по сетке: ' + (terrain ? terrain.waterGridHits + '/25' : 'нет данных'),
-    'Спутниковые кандидаты: ' + JSON.stringify(satelliteCandidates),
-    'Выделенная зона: ' + (payload.selectedZone ? 'да' : 'нет'),
-    'Заметки пользователя: ' + cleanResearchText(payload.notes, 1000),
-    'Найденные открытые записи (используй только их как фактическую основу): ' + JSON.stringify(sources)
+    'Отмеченные пользователем наблюдения (не доказательства): ' + (clues.map(x => clueLabels[x]).join(', ') || 'не указаны'),
+    'Данные рельефа (числовые измерения DEM): ' + JSON.stringify(terrain),
+    'Сбор рельефа: ' + cleanResearchText(payload.terrainError || (terrain ? 'ошибка не сообщена' : 'данные не получены'), 180),
+    'Число точек с высотами: ' + (terrain ? terrain.sampleCount : 0),
+    'Современные водные объекты, замеченные в видимых слоях карты: ' + (terrain ? terrain.waterGridHits + '/' + (terrain.waterGridTotal || 25) : 'нет данных; это не означает отсутствие рек'),
+    'Спутниковые кандидаты локального компьютерного зрения: ' + JSON.stringify(satelliteCandidates),
+    'Область сбора DEM: ' + (terrain && terrain.samplingArea || 'не определена'),
+    'Выделенная пользователем зона: ' + (payload.selectedZone ? 'да' : 'нет'),
+    'Заметки пользователя (наблюдения, не подтверждения): ' + cleanResearchText(payload.notes, 1000),
+    'Найденные открытые записи (только библиографические/картографические кандидаты; не утверждай содержание полного документа): ' + JSON.stringify(sources)
   ].join('\n\n');
   const response = await fetch('http://127.0.0.1:11434/api/chat', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -290,7 +299,15 @@ ipcMain.handle('ai:archive-research', async (_event, payload) => {
   return {
     model: 'Qwen 2.5 VL 3B · локально через Ollama',
     analysis, sources,
-    contextUsed: { clues: clues.length, terrain: Boolean(terrain && terrain.sampleCount >= 8), satelliteCandidates: satelliteCandidates.length, selectedZone: Boolean(payload.selectedZone) },
+    contextUsed: {
+      clues: clues.length, clueLabels: clues.map(x => clueLabels[x]),
+      terrain: Boolean(terrain && terrain.sampleCount >= 8),
+      terrainSamples: terrain ? terrain.sampleCount : 0,
+      terrainError: cleanResearchText(payload.terrainError || '', 180),
+      terrainArea: terrain ? terrain.samplingArea : 'нет данных',
+      satelliteCandidates: satelliteCandidates.length,
+      selectedZone: Boolean(payload.selectedZone)
+    },
     searched: { internetArchive: true, googleBooks: true, openHistoricalMap: true, openStreetMap: true }
   };
 });
