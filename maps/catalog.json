@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-18",
+  "updated": "2026-12-20",
   "maps": [
     {
       "id": "mende-tver-1853",
@@ -13,6 +13,16 @@
       "maxZoom": 13,
       "attribution": "Привязка: etomesto.com",
       "assetUrl": "https://huggingface.co/datasets/Vik123456789777/arhiv-kopatelya-maps/resolve/main/mende-tver.sqlitedb?download=true",
+      "status": "ready"
+    },
+    {
+      "id": "don-1865",
+      "title": "Земля Войска Донского · 1865 год",
+      "fileName": "voysko-donskoe-1865.sqlitedb",
+      "sourceFileName": "voysko-donskoe-1865 (3).sqlitedb",
+      "sizeLabel": "15,4 МБ",
+      "attribution": "Предварительная географическая привязка",
+      "assetUrl": "https://huggingface.co/datasets/Vik123456789777/arhiv-kopatelya-maps/resolve/main/voysko-donskoe-1865%20%283%29.sqlitedb?download=true",
       "status": "ready"
     }
   ]
