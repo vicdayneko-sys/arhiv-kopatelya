@@ -500,29 +500,58 @@ async function analyzeLastZone(){
  if(!window.ArhivMapsDesktop?.analyzeSatelliteImage){setLocalAiStatus('ИИ-анализ доступен только в Windows-приложении.');return;}
  const zone=analysisZones[analysisZones.length-1],ring=zone.feature?.geometry?.coordinates?.[0];
  if(!ring||ring.length<4){setLocalAiStatus('У последней зоны не найдены координаты. Выдели её заново.');return;}
+
+ // MapLibre project() возвращает CSS-пиксели, а canvas.width/height
+ // измеряются в физических пикселях. Переводим координаты явно.
+ const canvas=mapInstance.getCanvas();
+ const mapRect=mapInstance.getContainer().getBoundingClientRect();
+ const canvasRect=canvas.getBoundingClientRect();
+ const scaleX=canvas.width/canvasRect.width;
+ const scaleY=canvas.height/canvasRect.height;
+ if(!Number.isFinite(scaleX)||!Number.isFinite(scaleY)||!canvasRect.width||!canvasRect.height){
+  setLocalAiStatus('Не удалось определить масштаб снимка карты. Перезагрузи карту и попробуй снова.');return;
+ }
+ const offsetX=canvasRect.left-mapRect.left,offsetY=canvasRect.top-mapRect.top;
  const points=ring.map(c=>mapInstance.project({lng:c[0],lat:c[1]}));
- const canvas=mapInstance.getCanvas(),left=Math.max(0,Math.floor(Math.min(...points.map(p=>p.x)))),top=Math.max(0,Math.floor(Math.min(...points.map(p=>p.y))));
- const right=Math.min(canvas.width,Math.ceil(Math.max(...points.map(p=>p.x)))),bottom=Math.min(canvas.height,Math.ceil(Math.max(...points.map(p=>p.y))));
+ const minCssX=Math.max(0,Math.min(...points.map(p=>p.x))-offsetX);
+ const minCssY=Math.max(0,Math.min(...points.map(p=>p.y))-offsetY);
+ const maxCssX=Math.min(canvasRect.width,Math.max(...points.map(p=>p.x))-offsetX);
+ const maxCssY=Math.min(canvasRect.height,Math.max(...points.map(p=>p.y))-offsetY);
+ const left=Math.max(0,Math.floor(minCssX*scaleX));
+ const top=Math.max(0,Math.floor(minCssY*scaleY));
+ const right=Math.min(canvas.width,Math.ceil(maxCssX*scaleX));
+ const bottom=Math.min(canvas.height,Math.ceil(maxCssY*scaleY));
  const width=right-left,height=bottom-top;
- if(width<48||height<48){setLocalAiStatus('Выделенная зона слишком мала на текущем масштабе. Приблизь карту и выдели её заново.');return;}
- button.disabled=true;setLocalAiStatus('Готовим снимок выделенной зоны…');
+ if(width<48||height<48){setLocalAiStatus('Выделенная зона слишком мала или находится за пределами видимой карты. Приблизь карту и выдели её заново.');return;}
+
+ button.disabled=true;setLocalAiStatus('Готовим точный снимок выделенной зоны…');
  try{
   const crop=document.createElement('canvas');crop.width=width;crop.height=height;
-  const ctx=crop.getContext('2d');ctx.drawImage(canvas,left,top,width,height,0,0,width,height);
-  const dataUrl=crop.toDataURL('image/jpeg',0.88),base64=dataUrl.split(',')[1];
+  const ctx=crop.getContext('2d');
+  if(!ctx)throw new Error('Не удалось создать изображение для анализа.');
+  ctx.drawImage(canvas,left,top,width,height,0,0,width,height);
+  const dataUrl=crop.toDataURL('image/jpeg',0.9),base64=dataUrl.split(',')[1];
   if(!base64)throw new Error('Не удалось получить изображение карты. Обнови карту и попробуй снова.');
-  setLocalAiStatus('Модель анализирует снимок. Это может занять несколько минут…');
+  setLocalAiStatus('Модель анализирует именно выделенный фрагмент…');
   const result=await window.ArhivMapsDesktop.analyzeSatelliteImage(base64,document.getElementById('analysisZoneType').value,zone.name||'');
   let added=0;
   for(const item of result.detections||[]){
-   const b=item.bbox.map(v=>v/1000),x1=left+b[0]*width,y1=top+b[1]*height,x2=left+b[2]*width,y2=top+b[3]*height;
+   if(!Array.isArray(item.bbox)||item.bbox.length!==4)continue;
+   const b=item.bbox.map(v=>Math.max(0,Math.min(1,Number(v)/1000)));
+   if(b[2]<=b[0]||b[3]<=b[1])continue;
+   // Сначала возвращаем физические пиксели crop в CSS-пиксели canvas,
+   // затем учитываем положение canvas внутри контейнера карты.
+   const x1=offsetX+(left+b[0]*width)/scaleX;
+   const y1=offsetY+(top+b[1]*height)/scaleY;
+   const x2=offsetX+(left+b[2]*width)/scaleX;
+   const y2=offsetY+(top+b[3]*height)/scaleY;
    const nw=mapInstance.unproject([x1,y1]),se=mapInstance.unproject([x2,y2]);
    const feature=rectangleFeature(nw,se,{type:zone.type,source:'local-ai',confidence:item.confidence,evidence:item.evidence});
    analysisZones.push({id:'ai-'+Date.now()+'-'+added,type:zone.type,name:(zone.type==='churches'?'Возможная церковь':'Возможный след поселения')+' · '+Math.round(item.confidence*100)+'%',createdAt:new Date().toISOString(),feature});
    added++;
   }
   saveAnalysisZones();updateAnalysisZoneSource();refreshAnalysisZoneList();
-  setLocalAiStatus(added?'Готово. Модель предложила '+added+' зон. Проверь каждую вручную: спутниковый снимок не подтверждает историческое назначение объекта.':'Модель не нашла достаточно явных признаков в выделенной области.');
+  setLocalAiStatus(added?'Готово. Модель предложила '+added+' зон. Теперь рамки привязаны к правильным координатам карты. Проверь каждую вручную: спутниковый снимок не подтверждает историческое назначение объекта.':'Модель не нашла кандидатов в этом фрагменте. Это не доказывает отсутствие исторического объекта.');
  }catch(error){setLocalAiStatus('Ошибка анализа: '+String(error.message||error));}
  finally{button.disabled=!localAiReady||!analysisZones.length;}
 }
