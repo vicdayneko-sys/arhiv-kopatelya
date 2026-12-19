@@ -89,13 +89,60 @@ button,[role=button]{-webkit-appearance:none}
 .analysis-zone-dot{display:inline-block;width:11px;height:11px;background:#f04438;border:1px solid #ffb4a9;margin-right:5px}
 #modernMap.analysis-drawing{cursor:crosshair}
 @media(max-width:600px){.analysis-zone-actions button{flex:1 1 100%}}
-\n/* Рельеф и гидрография */\n.terrain-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.terrain-tools button{background:#30402f;color:#e5f0df;border:1px solid #617b58}.terrain-report{margin-top:10px;padding:12px;border:1px solid #617b58;border-radius:10px;background:#17231b;color:#dce8d7;font-size:13px;line-height:1.5}\n</style>
+\n/* Рельеф и гидрография */\n.terrain-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.terrain-tools button{background:#30402f;color:#e5f0df;border:1px solid #617b58}.terrain-report{margin-top:10px;padding:12px;border:1px solid #617b58;border-radius:10px;background:#17231b;color:#dce8d7;font-size:13px;line-height:1.5}\n
+/* ===== Архив Копателя · картографический интерфейс v3 ===== */
+:root{color-scheme:dark;--bg:#101713;--panel:#19221d;--panel2:#202c24;--line:#34483a;--gold:#d9bd79;--text:#e9eee8;--muted:#aab8aa;--dim:#7f9182}
+html,body{background:#101713;color:var(--text)}
+body{background:radial-gradient(ellipse at 70% -15%,#26372b 0,#121a15 48%,#0d130f 100%);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{height:64px;background:#111a14f2;border-bottom:1px solid #33483a;backdrop-filter:blur(16px)}
+.brand b{color:#e4d2a0;font:750 17px/1.1 system-ui,sans-serif;letter-spacing:.07em}
+.brand small{color:#8fa18f;letter-spacing:.12em}
+.logo{border-radius:11px;background:linear-gradient(145deg,#d9bd79,#8c7542);border:1px solid #ead8a8;color:#182019;font-size:21px}
+main.shell{width:min(1600px,100% - 32px);padding:22px 0 42px;display:grid;grid-template-columns:224px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:20px;align-items:start}
+main>.hero{grid-column:2;grid-row:1;margin:0 0 14px;padding:17px 21px;border-radius:14px;background:linear-gradient(110deg,#202e24,#18221b);border:1px solid #3b5140;box-shadow:none}
+main>.hero .eyebrow{color:#cdb77d;font-size:10px}
+main>.hero h1{font:700 26px/1.15 system-ui,sans-serif;margin:5px 0}
+main>.hero p{font-size:13px;color:#aebcaf}
+main>.hero .notice{display:none}
+.nav{grid-column:1;grid-row:1 / span 3;position:sticky;top:82px;display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid #2e4033;border-radius:15px;background:#151e18;box-shadow:0 14px 36px #0003;margin:0;overflow:visible}
+.nav:before{content:"РАЗДЕЛЫ";padding:7px 10px 5px;color:#829485;font-size:10px;font-weight:800;letter-spacing:.16em}
+.nav button{width:100%;min-height:44px;text-align:left;justify-content:flex-start;padding:11px 13px;border-radius:9px;border:1px solid transparent;background:transparent;color:#bdc9bd;font-size:13px;font-weight:650}
+.nav button:hover{background:#223027;border-color:#354b3a}
+.nav button.active{background:#304334;border-color:#617b60;color:#f0e2b9;box-shadow:inset 3px 0 #d9bd79}
+main>.section{grid-column:2;grid-row:2 / span 2;min-width:0}
+.panel,.tile,.coin,.entry,#maps .card{background:#19231c;border-color:#34483a;box-shadow:0 10px 30px #0002}
+.panel h2,#maps .card h3{color:#e1d0a1}
+.sub,.tile p,.coin p,.entry p,#maps .muted{color:#aab8aa}
+button{background:linear-gradient(135deg,#d9bd79,#b69757);color:#1b211a;border-radius:9px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #e3c77f;outline-offset:2px}
+#maps .map-opacity-control{background:rgba(17,26,20,.94);border-color:#637b60}
+#maps #modernMap{border-color:#455b49;border-radius:13px}
+#maps .map-tools button{background:#2b3c30;color:#e0e9df;border-color:#4a654d}
+.tag{border-color:#566b50;color:#d9d4b8}
+.notice{background:#202d23;border-color:#4b634b;color:#d9e3d6}
+footer{color:#819184;border-color:#2d4032}
+@media(min-width:761px){
+  #home .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #maps .card{border-radius:13px}
+}
+@media(max-width:760px){
+  main.shell{display:block;width:calc(100% - 22px);padding:13px 0 100px}
+  main>.hero{padding:15px 16px;margin-bottom:12px}
+  main>.hero h1{font-size:22px}
+  .nav{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:50;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;width:100%;margin:0;padding:7px 7px calc(7px + env(safe-area-inset-bottom));border:0;border-top:1px solid #3a5040;border-radius:0;background:rgba(17,26,20,.97);box-shadow:0 -8px 26px #0007;backdrop-filter:blur(16px)}
+  .nav:before{display:none}
+  .nav button{min-width:0;min-height:48px;height:auto;padding:6px 2px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow-wrap:anywhere;font-size:10px;line-height:1.15;border:1px solid transparent;border-radius:8px}
+  .nav button.active{box-shadow:inset 0 2px #d9bd79}
+  main>.section{min-width:0}
+}
+
+</style>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
 </head>
 <body>
-<header><div class="shell head"><div class="brand"><div class="logo">⌖</div><div><b>АРХИВ КОПАТЕЛЯ</b><small>КЛУБ ИССЛЕДОВАТЕЛЕЙ</small></div></div><span class="small">Версия для iPhone, iPad и компьютера</span></div></header>
+<header><div class="shell head"><div class="brand"><div class="logo">⌖</div><div><b>АРХИВ КОПАТЕЛЯ</b><small>ИСТОРИЧЕСКИЕ КАРТЫ · НАВИГАЦИЯ</small></div></div><span class="small">Версия для iPhone, iPad и компьютера</span></div></header>
 <main class="shell">
-<section class="hero"><div class="eyebrow">Закрытый клуб · рабочая демоверсия</div><h1>Архив Копателя</h1><p>Исторические карты, справочник монет и журнал находок в одном месте. Интерфейс адаптирован для сенсорного управления на iPhone и iPad.</p><div class="notice"><b>Важно:</b> пока это демонстрационный режим. Записи журнала хранятся только в этом браузере на этом устройстве. Вход по приглашениям и синхронизация появятся после подключения защищённого сервера. Не добавляй сюда точные координаты ценных находок.</div></section>
+<section class="hero"><div class="eyebrow">КАРТОГРАФИЧЕСКАЯ СИСТЕМА</div><h1>Архив Копателя</h1><p>Исторические карты, навигация, рельеф и инструменты исследования местности.</p><div class="notice"><b>Важно:</b> пока это демонстрационный режим. Записи журнала хранятся только в этом браузере на этом устройстве. Вход по приглашениям и синхронизация появятся после подключения защищённого сервера. Не добавляй сюда точные координаты ценных находок.</div></section>
 <nav class="nav" aria-label="Разделы"><button class="active" data-tab="home">Главная</button><button data-tab="maps">Исторические карты</button><button data-tab="analysis">ИИ-анализ карт</button><button data-tab="catalog">Каталог монет</button><button data-tab="journal">Журнал находок</button></nav>
 <section class="section active" id="home">
 <div class="grid3">
