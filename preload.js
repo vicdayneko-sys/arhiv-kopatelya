@@ -10,5 +10,6 @@ contextBridge.exposeInMainWorld('ArhivMapsDesktop', {
   listInstalled: () => ipcRenderer.invoke('maps:list-installed'),
   getMendeStatus: () => ipcRenderer.invoke('mende:get-status'),
   getLocalAiStatus: () => ipcRenderer.invoke('ai:local-status'),
-  analyzeSatelliteImage: (image, category, context) => ipcRenderer.invoke('ai:analyze-satellite', { image, category, context })
+  analyzeSatelliteImage: (image, category, context) => ipcRenderer.invoke('ai:analyze-satellite', { image, category, context }),
+  researchArchive: (payload) => ipcRenderer.invoke('ai:archive-research', payload)
 });
