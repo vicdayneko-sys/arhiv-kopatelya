@@ -512,7 +512,7 @@ async function analyzeLastZone(){
   const dataUrl=crop.toDataURL('image/jpeg',0.88),base64=dataUrl.split(',')[1];
   if(!base64)throw new Error('Не удалось получить изображение карты. Обнови карту и попробуй снова.');
   setLocalAiStatus('Модель анализирует снимок. Это может занять несколько минут…');
-  const result=await window.ArhivMapsDesktop.analyzeSatelliteImage(base64,document.getElementById('analysisZoneType').value);
+  const result=await window.ArhivMapsDesktop.analyzeSatelliteImage(base64,document.getElementById('analysisZoneType').value,zone.name||'');
   let added=0;
   for(const item of result.detections||[]){
    const b=item.bbox.map(v=>v/1000),x1=left+b[0]*width,y1=top+b[1]*height,x2=left+b[2]*width,y2=top+b[3]*height;
