@@ -153,6 +153,147 @@ ipcMain.handle('ai:analyze-satellite', async (_event, payload) => {
   return { detections, model: 'qwen2.5vl:3b' };
 });
 
+
+function cleanResearchText(value, max = 500) {
+  return String(Array.isArray(value) ? value.join(' ') : value || '')
+    .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+async function fetchResearchJson(url, options = {}) {
+  const response = await fetch(url, { ...options, signal: AbortSignal.timeout(18000) });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
+async function searchResearchOverpass(endpoint, name, bbox, provider) {
+  try {
+    const escaped = name.replace(/[.*+?^$|(){}[\]\\]/g, '\\ipcMain.handle('mende:get-status', async () => {').replace(/"/g, '\\"');
+    const box = bbox.join(',');
+    const query = '[out:json][timeout:15];(nwr["name"~"(?i)' + escaped + '"](' + box + ');nwr["old_name"~"(?i)' + escaped + '"](' + box + ');nwr["alt_name"~"(?i)' + escaped + '"](' + box + '););out tags;';
+    const data = await fetchResearchJson(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'ArhivKopatelya/2.5' },
+      body: 'data=' + encodeURIComponent(query)
+    });
+    return (data.elements || []).slice(0, 8).map(el => {
+      const tags = el.tags || {};
+      const title = tags.name || tags.old_name || tags.alt_name || 'Объект без названия';
+      const start = tags.start_date || tags['start_date:edtf'] || '';
+      const end = tags.end_date || tags['end_date:edtf'] || '';
+      const date = start || end ? (start || 'дата неизвестна') + ' — ' + (end || 'конец не указан') : 'Датировка не указана';
+      const details = [tags.place, tags.historic, tags.description].filter(Boolean).join('; ');
+      return {
+        provider, title: cleanResearchText(title, 180),
+        description: cleanResearchText((details ? details + '. ' : '') + (provider === 'OpenHistoricalMap' ? 'Историческая картографическая запись; полнота покрытия ограничена.' : 'Современная картографическая запись; тождество историческому поселению не установлено.'), 450),
+        date,
+        url: provider === 'OpenHistoricalMap' ? 'https://www.openhistoricalmap.org/' : 'https://www.openstreetmap.org/'
+      };
+    });
+  } catch { return []; }
+}
+ipcMain.handle('ai:archive-research', async (_event, payload) => {
+  const area = cleanResearchText(payload && payload.area, 120);
+  const regionKey = String(payload && payload.region || '');
+  const regions = {
+    tver: { label: 'Тверская область', queries: ['Тверская губерния список населённых мест', 'Тверская губерния памятная книжка', 'Тверская губерния исторические деревни'], bbox: [55.0, 30.0, 60.5, 37.5] },
+    moscow: { label: 'Московская область и Московская губерния', queries: ['Московская губерния список населённых мест', 'Московская губерния памятная книжка', 'Московская губерния исторические деревни'], bbox: [54.0, 35.0, 57.5, 41.0] },
+    rostov: { label: 'Ростовская область и Область Войска Донского', queries: ['Область Войска Донского список населённых мест', 'Донская область памятная книжка', 'Область Войска Донского станицы хутора'], bbox: [45.5, 38.0, 50.5, 44.5] },
+    vladivostok: { label: 'Владивосток и Приморский край', queries: ['Приморская область список населённых мест', 'Приморская область исторические поселения', 'Владивосток Приморье старые карты справочник'], bbox: [42.0, 130.0, 49.0, 136.0] }
+  };
+  const region = regions[regionKey];
+  if (!region || area.length < 2) throw new Error('Укажи регион и название района или населённого пункта.');
+  const clueLabels = { road:'старая дорога или развилка', water:'близость реки или водоёма', field:'необычные границы полей', yard:'следы дворов или группы построек', mill:'мельница или плотина', church:'церковь, часовня или кладбище', multi:'объект присутствует на ранней карте и отсутствует на поздней', relief:'террасы или изменения рельефа' };
+  const clues = Array.isArray(payload.clues) ? payload.clues.filter(x => Object.prototype.hasOwnProperty.call(clueLabels, x)).slice(0, 8) : [];
+  const terrainRaw = payload.terrain && typeof payload.terrain === 'object' ? payload.terrain : null;
+  const terrain = terrainRaw ? {
+    sampleCount: Math.max(0, Math.min(49, Number(terrainRaw.sampleCount) || 0)),
+    minElevation: Number.isFinite(Number(terrainRaw.minElevation)) ? Number(terrainRaw.minElevation) : null,
+    maxElevation: Number.isFinite(Number(terrainRaw.maxElevation)) ? Number(terrainRaw.maxElevation) : null,
+    meanElevation: Number.isFinite(Number(terrainRaw.meanElevation)) ? Number(terrainRaw.meanElevation) : null,
+    reliefRange: Number.isFinite(Number(terrainRaw.reliefRange)) ? Number(terrainRaw.reliefRange) : null,
+    waterGridHits: Math.max(0, Math.min(25, Number(terrainRaw.waterGridHits) || 0))
+  } : null;
+  const satelliteCandidates = Array.isArray(payload.satelliteCandidates) ? payload.satelliteCandidates.slice(0, 12).map(x => ({
+    confidence: Math.max(0, Math.min(1, Number(x.confidence) || 0)),
+    evidence: cleanResearchText(x.evidence || 'Визуальный кандидат без описания', 260)
+  })) : [];
+  const searchTerms = region.queries.map(term => area + ' ' + term);
+  if (clues.includes('church')) searchTerms.push(area + ' приход церковь церковный приход историческое описание');
+  if (clues.includes('mill')) searchTerms.push(area + ' мельница водяная мельница плотина переправа историческое описание');
+  if (clues.includes('multi')) searchTerms.push(area + ' исчезнувшие деревни старые населённые места исторические карты');
+  const uniqueTerms = [...new Set(searchTerms)].slice(0, 5);
+  const archiveBatches = await Promise.all(uniqueTerms.map(async term => {
+    const [ia, books] = await Promise.all([
+      fetchResearchJson('https://archive.org/advancedsearch.php?q=' + encodeURIComponent('(' + term + ') AND mediatype:texts') + '&fl[]=identifier,title,description,year,date&rows=4&page=1&output=json').catch(() => null),
+      fetchResearchJson('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(term) + '&maxResults=4&printType=books').catch(() => null)
+    ]);
+    const found = [];
+    for (const d of ia?.response?.docs || []) found.push({
+      provider: 'Internet Archive', title: cleanResearchText(d.title || d.identifier, 180),
+      description: cleanResearchText(d.description || 'Оцифрованное историческое издание.', 450),
+      date: cleanResearchText(d.year || d.date || '', 40),
+      url: 'https://archive.org/details/' + encodeURIComponent(d.identifier)
+    });
+    for (const v of books?.items || []) {
+      const info = v.volumeInfo || {};
+      found.push({
+        provider: 'Google Books', title: cleanResearchText(info.title || 'Без названия', 180),
+        description: cleanResearchText(info.description || 'Библиографическая запись книги.', 450),
+        date: cleanResearchText(info.publishedDate || '', 40),
+        url: info.infoLink || ('https://books.google.com/books?id=' + encodeURIComponent(v.id))
+      });
+    }
+    return found;
+  }));
+  const [historicalMap, currentMap] = await Promise.all([
+    searchResearchOverpass('https://overpass-api.openhistoricalmap.org/api/interpreter', area, region.bbox, 'OpenHistoricalMap'),
+    searchResearchOverpass('https://overpass-api.de/api/interpreter', area, region.bbox, 'OpenStreetMap')
+  ]);
+  const allSources = [...archiveBatches.flat(), ...historicalMap, ...currentMap];
+  const seen = new Set();
+  const sources = allSources.filter(item => {
+    const key = item.provider + '|' + item.title + '|' + item.date;
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  }).slice(0, 24);
+  const prompt = [
+    'Ты историко-библиографический помощник. Отвечай по-русски.',
+    'Не выдумывай названия деревень, документы, даты, архивные шифры или координаты.',
+    'Отделяй подтверждённые сведения из найденных записей от предположений.',
+    'Отсутствие результата в каталоге не доказывает, что поселения не существовало или исчезло.',
+    'Сопоставляй исторические записи, спутниковые визуальные наблюдения, рельеф и водную сеть, но не складывай признаки в выдуманную вероятность.',
+    'Современная гидрография не равна историческому руслу. Ровная поверхность сама по себе не доказывает поселение.',
+    'Спутниковые кандидаты получены локальной моделью компьютерного зрения и могут быть ошибочными. Не подтверждай по ним возраст, назначение или историческое название.',
+    'Раздели ответ на: подтверждённые записи; картографические совпадения; природный контекст; визуальные гипотезы; что проверить дальше; ограничения.',
+    'Не указывай точные координаты, маршруты к археологическим объектам и не предлагай копать на памятниках или охраняемых территориях.',
+    'Регион: ' + region.label, 'Запрос: ' + area, 'Период: ' + cleanResearchText(payload.period || 'не указан', 80),
+    'Наблюдения: ' + (clues.map(x => clueLabels[x]).join(', ') || 'не указаны'),
+    'Данные рельефа: ' + JSON.stringify(terrain),
+    'Современные водные объекты по сетке: ' + (terrain ? terrain.waterGridHits + '/25' : 'нет данных'),
+    'Спутниковые кандидаты: ' + JSON.stringify(satelliteCandidates),
+    'Выделенная зона: ' + (payload.selectedZone ? 'да' : 'нет'),
+    'Заметки пользователя: ' + cleanResearchText(payload.notes, 1000),
+    'Найденные открытые записи (используй только их как фактическую основу): ' + JSON.stringify(sources)
+  ].join('\n\n');
+  const response = await fetch('http://127.0.0.1:11434/api/chat', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(240000),
+    body: JSON.stringify({
+      model: 'qwen2.5vl:3b', stream: false,
+      messages: [{ role: 'system', content: 'Ты аккуратный исследователь исторических источников. Не галлюцинируй факты, отделяй источники от гипотез и обозначай ограничения.' }, { role: 'user', content: prompt }],
+      options: { temperature: 0.2, num_predict: 1400, num_ctx: 8192 }
+    })
+  });
+  if (!response.ok) throw new Error('Локальная Ollama вернула HTTP ' + response.status + '. Проверь, что модель qwen2.5vl:3b установлена и Ollama запущена.');
+  const data = await response.json();
+  const analysis = cleanResearchText(data.message && data.message.content || '', 12000);
+  if (!analysis) throw new Error('Локальная модель не вернула текстовый анализ.');
+  return {
+    model: 'Qwen 2.5 VL 3B · локально через Ollama',
+    analysis, sources,
+    contextUsed: { clues: clues.length, terrain: Boolean(terrain && terrain.sampleCount >= 8), satelliteCandidates: satelliteCandidates.length, selectedZone: Boolean(payload.selectedZone) },
+    searched: { internetArchive: true, googleBooks: true, openHistoricalMap: true, openStreetMap: true }
+  };
+});
+
 ipcMain.handle('mende:get-status', async () => {
   const file = path.join(app.getPath('userData'), 'maps', 'mende-tver.sqlitedb');
   if (!fs.existsSync(file)) return { installed: false, file, reason: 'Файл базы не найден' };
