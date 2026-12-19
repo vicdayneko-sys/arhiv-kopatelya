@@ -220,6 +220,13 @@ button,[role=button]{-webkit-appearance:none}
     <div class="actions"><button class="btn primary" type="button" onclick="saveRostov1902Map()">Сохранить карту</button><button class="btn" type="button" onclick="openRostov1902Map()">Открыть на карте</button></div>
     <p class="small" id="rostovLayerStatus">План пока не сохранён.</p>
   </div>
+  <div class="coin" style="margin:12px 0 14px;border-color:#a98249">
+    <div class="nom">Земля Войска Донского · 1865 год</div>
+    <span class="tag">Историческая карта</span><span class="tag">Офлайн SQLite</span>
+    <p class="muted">Растровые тайлы хранятся локально. Эта версия использует предварительную географическую привязку, поэтому не подходит для точных измерений.</p>
+    <div class="actions"><button class="btn primary" type="button" onclick="installAndOpenDon1865Map()">Установить базу и открыть карту</button></div>
+    <p class="small" id="don1865LayerStatus">База ещё не установлена в приложении. Выбери скачанный файл .sqlitedb.</p>
+  </div>
   <div id="historicCatalog" class="coinlist"></div>
 </div>
 <div class="card" style="margin-top:13px">
@@ -475,6 +482,41 @@ const SHUBERT_SHEETS = [
 '2-1g','2-2g','2-5g','2-6g','2-7g','3-1g','3-2g','3-3g','3-4g','3-6g','3-7g','3-8g',
 '4-1g','4-2g','4-5g','4-6g','4-7g','4-8g','4-9g','5-2g','5-5g','5-7g','5-8g',
 '6-4g','6-5g','6-6g','6-7g','6-8g'];
+async function installAndOpenDon1865Map(){
+ const status=document.getElementById('don1865LayerStatus');
+ try{
+  if(!window.ArhivMapsDesktop||typeof window.ArhivMapsDesktop.importDon1865!=='function'){
+   status.textContent='Импорт базы доступен в Windows-приложении. В веб-версии локальная папка приложения недоступна.';return;
+  }
+  status.textContent='Выбери файл voysko-donskoe-1865.sqlitedb…';
+  const result=await window.ArhivMapsDesktop.importDon1865();
+  if(result.canceled){status.textContent='Импорт отменён.';return;}
+  if(!result.installed)throw new Error('Не удалось установить базу.');
+  status.textContent='База установлена: '+Number(result.count).toLocaleString('ru-RU')+' тайлов. Открываем карту…';
+  await openDon1865Map();
+ }catch(e){status.textContent='Не удалось установить карту: '+(e&&e.message?e.message:String(e));}
+}
+async function openDon1865Map(){
+ const status=document.getElementById('don1865LayerStatus');
+ try{
+  openTab('maps');
+  if(!mapInstance)initModernMap();
+  if(!historicLoaded)await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(()=>{n++;if(historicLoaded){clearInterval(timer);resolve();}else if(n>120){clearInterval(timer);reject(new Error('Спутниковая подложка не загрузилась за 30 секунд.'));}},250);});
+  if(!mapInstance||!mapInstance.isStyleLoaded())await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(()=>{n++;if(mapInstance&&mapInstance.isStyleLoaded()){clearInterval(timer);resolve();}else if(n>80){clearInterval(timer);reject(new Error('Стиль карты ещё не готов.'));}},250);});
+  const state=await window.ArhivMapsDesktop.getDon1865Status();
+  if(!state.installed)throw new Error(state.error||'База не установлена. Сначала импортируй файл .sqlitedb.');
+  const sourceId='don1865-local-source',layerId='don1865-local-layer';
+  if(mapInstance.getLayer(layerId))mapInstance.removeLayer(layerId);
+  if(mapInstance.getSource(sourceId))mapInstance.removeSource(sourceId);
+  mapInstance.addSource(sourceId,{type:'raster',tiles:['don1865://tiles/{z}/{x}/{y}.jpg'],tileSize:256,minzoom:5,maxzoom:10,scheme:'xyz',attribution:'Карта Земли Войска Донского, 1865. Предварительная географическая привязка.'});
+  const styleLayers=mapInstance.getStyle().layers||[];
+  const firstOverlay=styleLayers.find(l=>l.type==='symbol'||(l.type==='line'&&/(road|transport|highway|rail|bridge|tunnel|ferry)/i.test(l.id)));
+  mapInstance.addLayer({id:layerId,type:'raster',source:sourceId,paint:{'raster-opacity':(Number(document.getElementById('overlayOpacity')?.value??55)||0)/100}},firstOverlay?firstOverlay.id:undefined);
+  mapInstance.fitBounds([[36.91,44.84],[48.17,53.13]],{padding:35,duration:900});
+  status.textContent='Карта Войска Донского открыта из локальной SQLite-базы · '+Number(state.count).toLocaleString('ru-RU')+' тайлов. Геопривязка предварительная.';
+  document.getElementById('mapStatus').textContent='Открыта карта Земли Войска Донского 1865 года. Тайлы читаются с диска, без стороннего сайта.';
+ }catch(e){status.textContent='Ошибка карты Войска Донского: '+(e&&e.message?e.message:String(e));}
+}
 function renderHistoricCatalog(){
  const host=document.getElementById('historicCatalog');
  host.innerHTML=SHUBERT_SHEETS.map(id=>`<article class="coin"><div class="nom">Лист ${id.replace('g','')}</div><span class="tag">Шуберт</span><span class="tag">Московская губерния</span><p class="small">Скан JPG из загруженного архива. Координатная привязка не включена.</p><div class="actions"><button class="btn primary" onclick="downloadSheet('${id}')">Скачать в приложение</button></div></article>`).join('');
@@ -927,7 +969,7 @@ function getHistoricCoordinates(){
 }
 function loadHistoricLayer(mapData){
  if(!mapInstance||!historicLoaded){alert('Современная карта ещё загружается.');return;}
- if(mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setLayoutProperty('tver-mende-1853-layer','visibility','none');
+ if(mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setLayoutProperty('tver-mende-1853-layer','visibility','none');if(mapInstance.getLayer('don1865-local-layer'))mapInstance.setLayoutProperty('don1865-local-layer','visibility','none');
  const coordinates=mapData.bounds||getHistoricCoordinates();if(!coordinates)return;
  if(mapInstance.getLayer('historic-raster'))mapInstance.removeLayer('historic-raster');
  if(mapInstance.getSource('historic-image'))mapInstance.removeSource('historic-image');
@@ -983,7 +1025,7 @@ try{
 updateShiftLabels();
 document.getElementById('overlayOpacity').addEventListener('input',function(){
   document.getElementById('opacityValue').textContent=this.value+'%';
-  if(mapInstance&&mapInstance.getLayer('historic-raster'))mapInstance.setPaintProperty('historic-raster','raster-opacity',Number(this.value)/100);if(mapInstance&&mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setPaintProperty('tver-mende-1853-layer','raster-opacity',Number(this.value)/100);
+  if(mapInstance&&mapInstance.getLayer('historic-raster'))mapInstance.setPaintProperty('historic-raster','raster-opacity',Number(this.value)/100);if(mapInstance&&mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setPaintProperty('tver-mende-1853-layer','raster-opacity',Number(this.value)/100);if(mapInstance&&mapInstance.getLayer('don1865-local-layer'))mapInstance.setPaintProperty('don1865-local-layer','raster-opacity',Number(this.value)/100);
 });
 document.getElementById('removeOverlay').addEventListener('click',function(){
   if(mapInstance){if(mapInstance.getLayer('historic-raster'))mapInstance.removeLayer('historic-raster');if(mapInstance.getSource('historic-image'))mapInstance.removeSource('historic-image');if(mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setLayoutProperty('tver-mende-1853-layer','visibility','none');}
