@@ -284,7 +284,8 @@ ipcMain.handle('ai:archive-research', async (_event, payload) => {
   });
   if (!response.ok) throw new Error('Локальная Ollama вернула HTTP ' + response.status + '. Проверь, что модель qwen2.5vl:3b установлена и Ollama запущена.');
   const data = await response.json();
-  const analysis = cleanResearchText(data.message && data.message.content || '', 12000);
+  const rawAnalysis = String(data.message && data.message.content || '');
+  const analysis = rawAnalysis.replace(/\\r\\n?/g, '\\n').replace(/[ \\t]+\\n/g, '\\n').replace(/\\n{3,}/g, '\\n\\n').trim().slice(0, 12000);
   if (!analysis) throw new Error('Локальная модель не вернула текстовый анализ.');
   return {
     model: 'Qwen 2.5 VL 3B · локально через Ollama',
