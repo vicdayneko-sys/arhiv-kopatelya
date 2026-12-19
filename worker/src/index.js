@@ -1,7 +1,7 @@
 export default {
  async fetch(request, env) {
   const origin=request.headers.get("Origin")||"";
-  const allowed=[...new Set(["https://vicdayneko-sys.github.io",...(env.ALLOWED_ORIGIN||"").split(",").map(x=>x.trim().replace(/\\/+$/,"")).filter(Boolean)])];
+  const allowed=[...new Set(["https://vicdayneko-sys.github.io",...(env.ALLOWED_ORIGIN||"").split(",").map(x=>x.trim().replace(/\/+$/,"")).filter(Boolean)])];
   const cors={"Access-Control-Allow-Origin":allowed.includes(origin)?origin:allowed[0],"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Max-Age":"86400","Vary":"Origin"};
   if(request.method==="OPTIONS")return new Response(null,{headers:cors});
   const url=new URL(request.url);
