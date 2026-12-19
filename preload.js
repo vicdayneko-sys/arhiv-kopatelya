@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('ArhivMapsDesktop', {
     return () => ipcRenderer.removeListener('maps:download-progress', listener);
   },
   listInstalled: () => ipcRenderer.invoke('maps:list-installed'),
+  deleteMap: (fileName) => ipcRenderer.invoke('maps:delete', fileName),
   importDon1865: () => ipcRenderer.invoke('maps:import-don1865'),
   getDon1865Status: () => ipcRenderer.invoke('maps:don1865-status'),
   getMendeStatus: () => ipcRenderer.invoke('mende:get-status'),
