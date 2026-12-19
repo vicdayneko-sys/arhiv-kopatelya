@@ -230,7 +230,7 @@ button,[role=button]{-webkit-appearance:none}
 <section class="section" id="analysis">
 <div class="panel">
 <h2>ИИ-анализ исторических карт</h2>
-<p class="sub">В разделе два режима: предварительная оценка отмеченных признаков и отдельный ИИ-поиск по открытым каталогам исторических изданий. ИИ сопоставляет библиографические записи и твои заметки, но пока не распознаёт объекты непосредственно на изображении карты.</p>
+<p class="sub">Единый исследовательский анализ: ИИ сопоставляет открытые исторические источники с наблюдениями на карте, цифровой моделью рельефа, водной сетью и результатами локального спутникового распознавания.</p>
 <div class="notice">Результаты — исследовательские гипотезы, а не подтверждение археологического объекта. Не проводи поиск на охраняемых территориях, памятниках археологии и участках без разрешения владельца. Если есть признаки культурного слоя или древнего поселения, передай сведения специалистам.</div>
 <div class="notice"><b>Новый охват исследования:</b> Тверская область, Московская область, Ростовская область, Владивосток и ближайшие районы Приморского края. Сначала помощник будет искать по каталогам и справочникам, затем сопоставлять найденные названия и даты. Доступность полных сканов зависит от правил каждого архива.</div>
 <div class="grid">
@@ -252,9 +252,9 @@ button,[role=button]{-webkit-appearance:none}
 <label class="tile"><input type="checkbox" class="ai-clue" value="relief" style="width:auto"> На местности заметны террасы / изменения рельефа</label>
 </div></div>
 <div class="field"><label for="aiNotes">Дополнительные наблюдения</label><textarea id="aiNotes" maxlength="1000" placeholder="Что именно видно, на каких листах и годах…"></textarea></div>
-<div class="row"><button id="runArchiveResearch" type="button">Запустить ИИ-поиск по открытым каталогам</button><button id="runMapAnalysis" type="button" class="secondary">Оценить отмеченные признаки</button><button id="resetMapAnalysis" type="button" class="secondary">Сбросить</button></div>
-<div id="archiveResearchResults" class="empty" aria-live="polite">ИИ-поиск подключается отдельно. После настройки сервера здесь появятся найденные исторические издания и анализ.</div>
-<div id="aiResults" class="empty" aria-live="polite">Отметь признаки и запусти предварительную оценку. Она не является машинным обучением.</div>
+<div class="notice"><b>Перед запуском:</b> выдели зону на карте. Если используешь Windows-приложение, сначала запусти локальный спутниковый анализ в разделе карты. Результаты распознавания и рельеф будут автоматически добавлены к архивному поиску, если доступны.</div>
+<div class="row"><button id="runArchiveResearch" type="button">Запустить комплексный ИИ-анализ</button><button id="resetMapAnalysis" type="button" class="secondary">Сбросить</button></div>
+<div id="archiveResearchResults" class="empty" aria-live="polite">Укажи регион и название района, отметь наблюдаемые признаки и запусти анализ. Результат покажет источники, совпадения и ограничения данных.</div>
 </div>
 </section>
 <section class="section" id="catalog">
@@ -323,62 +323,82 @@ renderArchiveSources();
 
 // Настоящий ИИ-поиск выполняется на защищённом Cloudflare Worker.
 // URL сервера задаётся в club/ai-config.js после развёртывания.
+async function collectIntegratedMapContext(){
+ const bundle={terrain:null,satelliteCandidates:[],selectedZone:Boolean(getSelectedZoneBounds())};
+ const candidates=analysisZones.filter(z=>z.feature?.properties?.source==='local-ai').slice(-12);
+ bundle.satelliteCandidates=candidates.map(z=>({
+  confidence:Math.max(0,Math.min(1,Number(z.feature?.properties?.confidence)||0)),
+  evidence:String(z.feature?.properties?.evidence||z.name||'Визуальный кандидат без описания').slice(0,260)
+ }));
+ const bounds=getSelectedZoneBounds();
+ if(!bounds||!mapInstance||!mapInstance.isStyleLoaded())return bundle;
+ let temporary=false;
+ try{
+  setupTerrainLayers();
+  if(!mapInstance.getSource('terrain-dem'))return bundle;
+  temporary=!terrainEnabled;
+  if(temporary)mapInstance.setTerrain({source:'terrain-dem',exaggeration:1});
+  await new Promise(resolve=>{
+   let settled=false;
+   const finish=()=>{if(settled)return;settled=true;clearTimeout(timer);resolve();};
+   const timer=setTimeout(finish,3500);
+   mapInstance.once('idle',finish);
+   mapInstance.triggerRepaint();
+  });
+  const samples=sampleTerrainGrid(bounds,7).map(p=>p.z).filter(Number.isFinite);
+  if(samples.length>=8){
+   let waterSamples=0;
+   for(let y=0;y<5;y++)for(let x=0;x<5;x++){
+    const lng=bounds.west+(bounds.east-bounds.west)*(x+.5)/5;
+    const lat=bounds.south+(bounds.north-bounds.south)*(y+.5)/5;
+    if(waterVisibleAt(lng,lat))waterSamples++;
+   }
+   const min=Math.min(...samples),max=Math.max(...samples),mean=samples.reduce((a,b)=>a+b,0)/samples.length;
+   bundle.terrain={sampleCount:samples.length,minElevation:Number(min.toFixed(1)),maxElevation:Number(max.toFixed(1)),meanElevation:Number(mean.toFixed(1)),reliefRange:Number((max-min).toFixed(1)),waterGridHits:waterSamples,waterGridTotal:25};
+  }
+ }catch(error){bundle.terrainError=String(error.message||error).slice(0,180);}
+ finally{if(temporary)try{mapInstance.setTerrain(null);}catch(error){}}
+ return bundle;
+}
 async function runArchiveResearch(){
  const button=document.getElementById('runArchiveResearch');
  const out=document.getElementById('archiveResearchResults');
  const area=document.getElementById('aiArea').value.trim();
  if(!area){out.innerHTML='<p class="empty">Сначала укажи название деревни, района или исторического уезда.</p>';return;}
  const endpoint=window.ARCHIV_AI_ENDPOINT||'';
- if(!endpoint){out.innerHTML='<div class="tile"><b>ИИ-сервер ещё не подключён</b><p>Интерфейс готов, но GitHub Pages не может безопасно хранить ключ модели. Нужен отдельный защищённый сервер. Код сервера и инструкция уже добавлены в проект.</p><p class="small">Пока доступна только предварительная оценка отмеченных признаков. Она не ищет документы в архивах.</p></div>';return;}
+ if(!endpoint){out.innerHTML='<div class="tile"><b>ИИ-сервер не подключён</b><p>Проверь адрес защищённого Worker в настройках проекта.</p></div>';return;}
  const clues=[...document.querySelectorAll('.ai-clue:checked')].map(x=>x.value);
- const payload={region:document.getElementById('aiRegion').value,area,period:document.getElementById('aiPeriod').value,notes:document.getElementById('aiNotes').value.trim(),clues};
- button.disabled=true;button.textContent='Идёт поиск по каталогам…';
- out.innerHTML='<p class="small">Ищу оцифрованные исторические издания и справочники. Затем модель сопоставит найденные записи. Это может занять до минуты.</p>';
+ const context=await collectIntegratedMapContext();
+ const payload={
+  region:document.getElementById('aiRegion').value,area,
+  period:document.getElementById('aiPeriod').value,
+  notes:document.getElementById('aiNotes').value.trim(),clues,
+  terrain:context.terrain,
+  satelliteCandidates:context.satelliteCandidates,
+  selectedZone:context.selectedZone,
+  terrainError:context.terrainError||''
+ };
+ button.disabled=true;button.textContent='Сопоставляю карту, рельеф и источники…';
+ out.innerHTML='<p class="small">Собираю доступные данные рельефа и спутникового анализа, затем ищу исторические издания и картографические записи. Поиск может занять до минуты.</p>';
  try{
   const response=await fetch(endpoint.replace(/\/$/,'')+'/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||'Ошибка сервера '+response.status);
   const hits=(data.sources||[]).map(s=>'<div class="tile" style="margin:10px 0"><b>'+esc(s.title||'Без названия')+'</b><p class="small">'+esc(s.description||'')+'</p><p class="small">Источник: '+esc(s.provider||'')+' · '+esc(s.date||'Дата не указана')+'</p>'+(s.url?'<a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">Открыть запись источника</a>':'')+'</div>').join('');
-  out.innerHTML='<div class="tile"><span class="tag">Ответ ИИ · '+esc(data.model||'модель')+'</span><h3>Результат исследования</h3><div style="white-space:pre-wrap">'+esc(data.analysis||'Модель не вернула текстовый анализ.')+'</div></div><h3>Найденные источники ('+(data.sources||[]).length+')</h3>'+(hits||'<p class="small">По заданному запросу в подключённых открытых каталогах совпадений не найдено.</p>')+'<p class="small">Автоматический поиск охватывает только доступные открытые каталоги. Это не полный поиск по внутренним архивным базам и не подтверждение существования поселения.</p>';
- }catch(error){out.innerHTML='<div class="tile"><b>Не удалось выполнить ИИ-поиск</b><p>'+esc(error.message)+'</p><p class="small">Проверь адрес Worker и его доступность.</p></div>';}
- finally{button.disabled=false;button.textContent='Запустить ИИ-поиск по архивным каталогам';}
+  const used=data.contextUsed||{};
+  const contextLine='Учтено: '+(used.clues||0)+' отмеченных признаков · '+(used.terrain?'данные рельефа':'без данных рельефа')+' · '+(used.satelliteCandidates||0)+' спутниковых кандидатов · '+(used.selectedZone?'выделенная зона выбрана':'зона не выбрана')+'.';
+  out.innerHTML='<div class="tile"><span class="tag">Комплексный анализ · '+esc(data.model||'ИИ-модель')+'</span><h3>Результат исследования</h3><p class="small">'+esc(contextLine)+'</p><div style="white-space:pre-wrap">'+esc(data.analysis||'Модель не вернула текстовый анализ.')+'</div></div><h3>Найденные источники ('+(data.sources||[]).length+')</h3>'+(hits||'<p class="small">По заданному запросу в подключённых открытых каталогах совпадений не найдено.</p>')+'<p class="small">Каталоги неполные. Отсутствие совпадения не доказывает отсутствие поселения. Современная гидрография и рельеф не подтверждают историческое назначение участка.</p>';
+ }catch(error){out.innerHTML='<div class="tile"><b>Не удалось выполнить комплексный ИИ-анализ</b><p>'+esc(error.message)+'</p><p class="small">Проверь доступность Worker и повтори запрос.</p></div>';}
+ finally{button.disabled=false;button.textContent='Запустить комплексный ИИ-анализ';}
 }
 document.getElementById('runArchiveResearch').addEventListener('click',runArchiveResearch);
-
-// Первый этап анализа: прозрачная эвристическая оценка, не машинное обучение.
-const aiWeights={road:1,water:1,field:1,yard:3,mill:3,church:2,multi:3,relief:2};
-const aiLabels={road:'старая дорога или развилка',water:'близость воды',field:'необычные границы полей',yard:'группа дворов / построек',mill:'мельница или плотина',church:'религиозный объект или кладбище',multi:'исчезновение объекта на поздней карте',relief:'изменение рельефа'};
-function runMapAnalysis(){
- const clues=[...document.querySelectorAll('.ai-clue:checked')].map(x=>x.value);
- const area=document.getElementById('aiArea').value.trim()||'Участок не назван';
- const period=document.getElementById('aiPeriod').selectedOptions[0].textContent;
- const notes=document.getElementById('aiNotes').value.trim();
- const out=document.getElementById('aiResults');
- if(!clues.length){out.innerHTML='<p class="empty">Сначала отметь хотя бы один признак, иначе анализировать буквально нечего.</p>';return;}
- const score=clues.reduce((n,k)=>n+(aiWeights[k]||0),0);
- const max=clues.reduce((n,k)=>n+(aiWeights[k]||0),0);
- const strong=clues.filter(k=>['yard','mill','multi'].includes(k)).length;
- const level=score>=8&&strong>=2?'Высокая исследовательская значимость':score>=5?'Средняя исследовательская значимость':'Низкая / предварительная значимость';
- const reasons=clues.map(k=>'<li>'+esc(aiLabels[k])+' <span class="small">+'+(aiWeights[k]||0)+'</span></li>').join('');
- const suggestions=[];
- if(clues.includes('multi'))suggestions.push('Сверить даты карт и выяснить, когда объект исчез.');
- if(clues.includes('yard'))suggestions.push('Сравнить планировку дворов на листах разных лет.');
- if(clues.includes('water')&&clues.includes('road'))suggestions.push('Проверить, как старый путь связывал участок с переправой или водоёмом.');
- if(clues.includes('mill'))suggestions.push('Проверить исторические описания гидросооружения и соседних поселений.');
- if(clues.includes('field'))suggestions.push('Сопоставить межи с границами на более ранних картах.');
- if(clues.includes('relief'))suggestions.push('Сравнить рельеф по открытым топографическим данным, не делая вывод только по спутниковому снимку.');
- if(!suggestions.length)suggestions.push('Найти второй исторический источник и проверить, повторяется ли признак.');
- out.innerHTML='<div class="tile"><div class="small">Участок: '+esc(area)+' · Период: '+esc(period)+'</div><h3 style="margin-top:8px">'+level+'</h3><p>Сумма веса признаков: <b>'+score+'</b>. Это не вероятность существования объекта и не статистическая модель.</p><h3>Что повлияло на оценку</h3><ul>'+reasons+'</ul><h3>Что проверить дальше</h3><ul>'+suggestions.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(notes?'<p><b>Твои заметки:</b> '+esc(notes)+'</p>':'')+'<p class="small">Оценка носит ориентировочный характер. Наличие дороги, воды или необычной межи само по себе не доказывает существование поселения.</p></div>';
-}
-document.getElementById('runMapAnalysis').addEventListener('click',runMapAnalysis);
 document.getElementById('resetMapAnalysis').addEventListener('click',()=>{
  document.querySelectorAll('.ai-clue').forEach(x=>x.checked=false);
  document.getElementById('aiArea').value='';
  document.getElementById('aiPeriod').value='unknown';
  document.getElementById('aiNotes').value='';
- document.getElementById('aiResults').textContent='Отметь признаки и запусти анализ.';
+ document.getElementById('archiveResearchResults').textContent='Укажи регион и название района, отметь наблюдаемые признаки и запусти анализ.';
 });
-
 
 const rulers=[
 ['петр-i','Пётр I','1682–1725','Рубль|серебро|1701–1725|Портрет, орёл, дата, двор и гурт;Полтина|серебро|1701–1725|Портрет, герб и штемпели;Полуполтинник|серебро|1701–1713|Даты и легенда;Гривенник|серебро|1701–1725|Даты и монетные дворы;Алтын|серебро|1704–1718|Оформление и даты;Копейка|медь|1704–1725|Крестовые и портретные типы;Деньга|медь|1700–1718|Тип всадника, буквы и даты;Полушка|медь|1700–1718|Изображение и легенда;Червонец|золото|1701–1725|Портрет, орёл и гурт'],
