@@ -1,7 +1,7 @@
 {
   "name": "arhiv-kopatelya",
-  "version": "2.4.8",
-  "description": "Архив Копателя — настольное приложение с историческими картами и каталогом монет",
+  "version": "2.4.9",
+  "description": "Архив Копателя — исторические карты, рельеф и анализ местности",
   "main": "main.js",
   "author": "Arhiv Kopatelya",
   "license": "UNLICENSED",
