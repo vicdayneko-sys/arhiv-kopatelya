@@ -621,7 +621,7 @@ function initAnalysisZoneTools(){
   zoneStart=null;zonePreview=null;saveAnalysisZones();updateAnalysisZoneSource();refreshAnalysisZoneList();setZoneDrawMode(false);
   setAnalysisZoneStatus('Зона добавлена и сохранена локально. Это ручная разметка, не результат распознавания ИИ.');
  });
- mapInstance.on('styledata',()=>{if(mapInstance&&mapInstance.isStyleLoaded())ensureAnalysisZoneLayers();});
+ mapInstance.on('styledata',()=>{if(mapInstance&&mapInstance.isStyleLoaded()){setupTerrainLayers();ensureAnalysisZoneLayers();ensureTerrainCandidateLayers();}});
 }
 
 let terrainEnabled=false, hillshadeEnabled=true, waterwaysEnabled=true, waterwayLayerIds=[];
@@ -643,7 +643,7 @@ function setupTerrainLayers(){
 function bindTerrainControls(){
  const hill=document.getElementById('toggleHillshade'),three=document.getElementById('toggleTerrain3d'),water=document.getElementById('toggleWaterways'),inspect=document.getElementById('inspectTerrainZone'),scan=document.getElementById('scanTerrainCandidates');
  if(hill&&!hill.dataset.bound){hill.dataset.bound='1';hill.addEventListener('click',()=>{hillshadeEnabled=!hillshadeEnabled;if(mapInstance?.getLayer('terrain-hillshade'))mapInstance.setLayoutProperty('terrain-hillshade','visibility',hillshadeEnabled?'visible':'none');hill.textContent='Рельеф: '+(hillshadeEnabled?'включён':'выключен');});}
- if(three&&!three.dataset.bound){three.dataset.bound='1';three.addEventListener('click',()=>{terrainEnabled=!terrainEnabled;try{mapInstance.setTerrain(terrainEnabled?{source:'terrain-dem',exaggeration:1.15}:null);}catch(e){terrainEnabled=false;document.getElementById('terrainReport').textContent='Не удалось включить 3D-рельеф: '+(e.message||e);}three.textContent='3D-рельеф: '+(terrainEnabled?'включён':'выключен');});}
+ if(three&&!three.dataset.bound){three.dataset.bound='1';three.addEventListener('click',()=>{terrainEnabled=!terrainEnabled;try{setupTerrainLayers();if(terrainEnabled&&!mapInstance.getSource('terrain-dem'))throw new Error('Источник высот не создан. Дождись полной загрузки карты.');mapInstance.setTerrain(terrainEnabled?{source:'terrain-dem',exaggeration:1.15}:null);}catch(e){terrainEnabled=false;document.getElementById('terrainReport').textContent='Не удалось включить 3D-рельеф: '+(e.message||e);}three.textContent='3D-рельеф: '+(terrainEnabled?'включён':'выключен');});}
  if(water&&!water.dataset.bound){water.dataset.bound='1';water.addEventListener('click',()=>{waterwaysEnabled=!waterwaysEnabled;waterwayLayerIds.forEach(id=>{try{mapInstance.setLayoutProperty(id,'visibility',waterwaysEnabled?'visible':'none');}catch(e){}});water.textContent='Реки и ручьи: '+(waterwaysEnabled?'включены':'выключены');});}
  if(inspect&&!inspect.dataset.bound){inspect.dataset.bound='1';inspect.addEventListener('click',inspectSelectedTerrainZone);}
  if(scan&&!scan.dataset.bound){scan.dataset.bound='1';scan.addEventListener('click',scanTerrainCandidates);}
@@ -677,7 +677,7 @@ function inspectSelectedTerrainZone(){
  const report=document.getElementById('terrainReport'),b=getSelectedZoneBounds();
  if(!b){report.textContent='Сначала выдели область на карте.';return;}
  report.textContent='Загружаем цифровую модель высот…';
- const temporary=!terrainEnabled;try{if(temporary)mapInstance.setTerrain({source:'terrain-dem',exaggeration:1});}catch(e){report.textContent='Не удалось включить модель высот: '+e.message;return;}
+ const temporary=!terrainEnabled;try{setupTerrainLayers();if(!mapInstance.getSource('terrain-dem'))throw new Error('Источник высот не создан. Дождись полной загрузки карты.');if(temporary)mapInstance.setTerrain({source:'terrain-dem',exaggeration:1});}catch(e){report.textContent='Не удалось включить модель высот: '+e.message;return;}
  let done=false;const run=()=>{if(done)return;done=true;const z=sampleTerrainGrid(b,7).map(p=>p.z).filter(Number.isFinite);if(temporary)try{mapInstance.setTerrain(null);}catch(e){}
  if(z.length<8){report.textContent='Недостаточно высотных данных. Приблизь карту и повтори попытку.';return;}
  const min=Math.min(...z),max=Math.max(...z),mean=z.reduce((x,y)=>x+y,0)/z.length,relief=max-min;
@@ -687,7 +687,7 @@ function inspectSelectedTerrainZone(){
 function scanTerrainCandidates(){
  const report=document.getElementById('terrainReport'),b=getSelectedZoneBounds();if(!b){report.textContent='Сначала выдели область на карте.';return;}
  ensureTerrainCandidateLayers();report.textContent='Сканируем рельеф по сетке 5 × 5…';
- const temporary=!terrainEnabled;try{if(temporary)mapInstance.setTerrain({source:'terrain-dem',exaggeration:1});}catch(e){report.textContent='Не удалось включить модель высот: '+e.message;return;}
+ const temporary=!terrainEnabled;try{setupTerrainLayers();if(!mapInstance.getSource('terrain-dem'))throw new Error('Источник высот не создан. Дождись полной загрузки карты.');if(temporary)mapInstance.setTerrain({source:'terrain-dem',exaggeration:1});}catch(e){report.textContent='Не удалось включить модель высот: '+e.message;return;}
  let done=false;const run=()=>{if(done)return;done=true;
  const cols=5,rows=5,features=[],all=[];const dx=(b.east-b.west)/cols,dy=(b.north-b.south)/rows;
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
