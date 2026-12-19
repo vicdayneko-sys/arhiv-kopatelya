@@ -133,6 +133,7 @@ button,[role=button]{-webkit-appearance:none}
       <button type="button" id="toggleTerrain3d">3D-рельеф: выключен</button>
       <button type="button" id="toggleWaterways">Реки и ручьи: включены</button>
       <button type="button" id="inspectTerrainZone">Оценить рельеф выделенной зоны</button>
+      <button type="button" id="scanTerrainCandidates">Найти перспективные площадки</button>
     </div>
     <div class="terrain-report" id="terrainReport">Рельеф загружается вместе с картой. Выдели участок и запусти оценку, чтобы получить диапазон высот и предварительную характеристику поверхности.</div>
     <p class="small">Источник высот: глобальная цифровая модель рельефа AWS Terrain Tiles (Terrarium). Гидрография отображается из базовой карты OpenFreeMap/OpenStreetMap. Это современные реки, а не реконструкция исчезнувших русел.</p>
@@ -630,7 +631,8 @@ function setupTerrainLayers(){
   mapInstance.addSource('terrain-dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,encoding:'terrarium',maxzoom:15,attribution:'Elevation data © AWS Terrain Tiles'});
  }
  if(!mapInstance.getLayer('terrain-hillshade')){
-  const labelLayer=(mapInstance.getStyle().layers||[]).find(l=>l.type==='symbol');\n  mapInstance.addLayer({id:'terrain-hillshade',type:'hillshade',source:'terrain-dem',layout:{visibility:hillshadeEnabled?'visible':'none'},paint:{'hillshade-exaggeration':0.55}},labelLayer?labelLayer.id:undefined);
+  const labelLayer=(mapInstance.getStyle().layers||[]).find(l=>l.type==='symbol');
+  mapInstance.addLayer({id:'terrain-hillshade',type:'hillshade',source:'terrain-dem',layout:{visibility:hillshadeEnabled?'visible':'none'},paint:{'hillshade-exaggeration':0.55}},labelLayer?labelLayer.id:undefined);
  }
  waterwayLayerIds=(mapInstance.getStyle().layers||[]).filter(l=>/(waterway|river|stream|canal)/i.test(l.id)).map(l=>l.id);
  waterwayLayerIds.forEach(id=>{try{mapInstance.setLayoutProperty(id,'visibility',waterwaysEnabled?'visible':'none');}catch(e){}});
@@ -639,38 +641,69 @@ function setupTerrainLayers(){
  document.getElementById('toggleWaterways')?.replaceChildren(document.createTextNode('Реки и ручьи: '+(waterwaysEnabled?'включены':'выключены')));
 }
 function bindTerrainControls(){
- const hill=document.getElementById('toggleHillshade'),three=document.getElementById('toggleTerrain3d'),water=document.getElementById('toggleWaterways'),inspect=document.getElementById('inspectTerrainZone');
+ const hill=document.getElementById('toggleHillshade'),three=document.getElementById('toggleTerrain3d'),water=document.getElementById('toggleWaterways'),inspect=document.getElementById('inspectTerrainZone'),scan=document.getElementById('scanTerrainCandidates');
  if(hill&&!hill.dataset.bound){hill.dataset.bound='1';hill.addEventListener('click',()=>{hillshadeEnabled=!hillshadeEnabled;if(mapInstance?.getLayer('terrain-hillshade'))mapInstance.setLayoutProperty('terrain-hillshade','visibility',hillshadeEnabled?'visible':'none');hill.textContent='Рельеф: '+(hillshadeEnabled?'включён':'выключен');});}
  if(three&&!three.dataset.bound){three.dataset.bound='1';three.addEventListener('click',()=>{terrainEnabled=!terrainEnabled;try{mapInstance.setTerrain(terrainEnabled?{source:'terrain-dem',exaggeration:1.15}:null);}catch(e){terrainEnabled=false;document.getElementById('terrainReport').textContent='Не удалось включить 3D-рельеф: '+(e.message||e);}three.textContent='3D-рельеф: '+(terrainEnabled?'включён':'выключен');});}
  if(water&&!water.dataset.bound){water.dataset.bound='1';water.addEventListener('click',()=>{waterwaysEnabled=!waterwaysEnabled;waterwayLayerIds.forEach(id=>{try{mapInstance.setLayoutProperty(id,'visibility',waterwaysEnabled?'visible':'none');}catch(e){}});water.textContent='Реки и ручьи: '+(waterwaysEnabled?'включены':'выключены');});}
  if(inspect&&!inspect.dataset.bound){inspect.dataset.bound='1';inspect.addEventListener('click',inspectSelectedTerrainZone);}
+ if(scan&&!scan.dataset.bound){scan.dataset.bound='1';scan.addEventListener('click',scanTerrainCandidates);}
+}
+function getSelectedZoneBounds(){
+ if(!analysisZones.length)return null;
+ const ring=analysisZones[analysisZones.length-1].feature?.geometry?.coordinates?.[0];
+ if(!ring||ring.length<4)return null;
+ return {west:Math.min(...ring.map(p=>p[0])),east:Math.max(...ring.map(p=>p[0])),south:Math.min(...ring.map(p=>p[1])),north:Math.max(...ring.map(p=>p[1]))};
+}
+function sampleTerrainGrid(b,n){
+ const out=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const lng=b.west+(b.east-b.west)*(x+.5)/n,lat=b.south+(b.north-b.south)*(y+.5)/n;
+  const z=mapInstance.queryTerrainElevation({lng,lat},{exaggerated:false});
+  out.push({lng,lat,z:Number.isFinite(z)?z:null});
+ }return out;
+}
+function waterVisibleAt(lng,lat){
+ try{const p=mapInstance.project({lng,lat}),d=40,fs=mapInstance.queryRenderedFeatures([[p.x-d,p.y-d],[p.x+d,p.y+d]]);
+ return fs.some(f=>/(waterway|river|stream|canal|water|lake)/i.test(String(f.layer?.id||'')));}catch(e){return false;}
+}
+function ensureTerrainCandidateLayers(){
+ if(!mapInstance||!mapInstance.isStyleLoaded())return;
+ if(!mapInstance.getSource('terrain-candidates')){
+  mapInstance.addSource('terrain-candidates',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  mapInstance.addLayer({id:'terrain-candidates-fill',type:'fill',source:'terrain-candidates',paint:{'fill-color':['interpolate',['linear'],['get','score'],55,'#e4c34d',70,'#ef913b',90,'#d94b42'],'fill-opacity':.38}});
+  mapInstance.addLayer({id:'terrain-candidates-line',type:'line',source:'terrain-candidates',paint:{'line-color':'#ffd36a','line-width':2}});
+ }
 }
 function inspectSelectedTerrainZone(){
- const report=document.getElementById('terrainReport');
- if(!mapInstance||!analysisZones.length){report.textContent='Сначала выдели область на карте.';return;}
- if(!mapInstance.queryTerrainElevation){report.textContent='Текущая версия карты не поддерживает чтение высот.';return;}
- const ring=analysisZones[analysisZones.length-1].feature?.geometry?.coordinates?.[0];
- if(!ring||ring.length<4){report.textContent='Не удалось прочитать границы выделенной зоны.';return;}
- const west=Math.min(...ring.map(p=>p[0])),east=Math.max(...ring.map(p=>p[0])),south=Math.min(...ring.map(p=>p[1])),north=Math.max(...ring.map(p=>p[1]));
- report.textContent='Загружаем высотные тайлы и измеряем рельеф…';
- const sample=()=>{
-  const vals=[];
-  for(let y=0;y<7;y++)for(let x=0;x<7;x++){
-   const lng=west+(east-west)*(x+0.5)/7,lat=south+(north-south)*(y+0.5)/7;
-   const v=mapInstance.queryTerrainElevation({lng,lat},{exaggerated:false});
-   if(Number.isFinite(v))vals.push(v);
-  }
-  if(temporaryTerrain){try{mapInstance.setTerrain(null);}catch(e){}}\n  if(vals.length<8){report.textContent='Недостаточно данных высот для этой области. Приблизь карту, подожди загрузки рельефа и повтори оценку.';return;}
-  const min=Math.min(...vals),max=Math.max(...vals),mean=vals.reduce((a,b)=>a+b,0)/vals.length,relief=max-min;
-  let terrainClass,interpretation;
-  if(relief<8){terrainClass='слаборасчленённая поверхность';interpretation='Возможны пойменные или равнинные участки. Нужна проверка риска подтопления и расстояния до воды.';}
-  else if(relief<25){terrainClass='умеренно расчленённый рельеф';interpretation='Могут встречаться удобные террасы и пологие склоны. Такие формы стоит сопоставить с историческими дорогами и водотоками.';}
-  else{terrainClass='выраженный перепад высот';interpretation='Внутри зоны есть заметные склоны или долины. Для поселения важны локальные ровные площадки, а не весь участок целиком.';}
-  report.innerHTML='<b>Предварительная оценка рельефа</b><br>Точек измерения: '+vals.length+' из 49<br>Высоты: '+min.toFixed(1)+'–'+max.toFixed(1)+' м; средняя: '+mean.toFixed(1)+' м<br>Перепад высот: '+relief.toFixed(1)+' м<br><b>'+terrainClass+'</b><br>'+interpretation+'<br><span style="color:#c8b99f">Это геоморфологическая подсказка, не подтверждение поселения. Реки на современной карте могли изменить русло.</span>';
- };
- if(mapInstance.getSource('terrain-dem')){mapInstance.once('idle',sample);mapInstance.triggerRepaint();setTimeout(sample,4500);}else report.textContent='Источник цифровой модели высот ещё не подключён. Перезагрузи карту.';
+ const report=document.getElementById('terrainReport'),b=getSelectedZoneBounds();
+ if(!b){report.textContent='Сначала выдели область на карте.';return;}
+ report.textContent='Загружаем цифровую модель высот…';
+ const temporary=!terrainEnabled;try{if(temporary)mapInstance.setTerrain({source:'terrain-dem',exaggeration:1});}catch(e){report.textContent='Не удалось включить модель высот: '+e.message;return;}
+ let done=false;const run=()=>{if(done)return;done=true;const z=sampleTerrainGrid(b,7).map(p=>p.z).filter(Number.isFinite);if(temporary)try{mapInstance.setTerrain(null);}catch(e){}
+ if(z.length<8){report.textContent='Недостаточно высотных данных. Приблизь карту и повтори попытку.';return;}
+ const min=Math.min(...z),max=Math.max(...z),mean=z.reduce((x,y)=>x+y,0)/z.length,relief=max-min;
+ report.innerHTML='<b>Оценка рельефа</b><br>Точек: '+z.length+'/49<br>Высоты: '+min.toFixed(1)+'–'+max.toFixed(1)+' м; средняя: '+mean.toFixed(1)+' м<br>Перепад: '+relief.toFixed(1)+' м<br>'+ (relief<8?'Преимущественно ровная поверхность.':relief<25?'Умеренно расчленённый рельеф.':'Сильный перепад высот.')+'<br>Пологие террасы у воды могут быть интересны для дальнейшей исторической проверки, но это не доказательство поселения.';};
+ mapInstance.once('idle',run);mapInstance.triggerRepaint();setTimeout(run,5000);
 }
-
+function scanTerrainCandidates(){
+ const report=document.getElementById('terrainReport'),b=getSelectedZoneBounds();if(!b){report.textContent='Сначала выдели область на карте.';return;}
+ ensureTerrainCandidateLayers();report.textContent='Сканируем рельеф по сетке 5 × 5…';
+ const temporary=!terrainEnabled;try{if(temporary)mapInstance.setTerrain({source:'terrain-dem',exaggeration:1});}catch(e){report.textContent='Не удалось включить модель высот: '+e.message;return;}
+ let done=false;const run=()=>{if(done)return;done=true;
+ const cols=5,rows=5,features=[],all=[];const dx=(b.east-b.west)/cols,dy=(b.north-b.south)/rows;
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  const cell={west:b.west+x*dx,east:b.west+(x+1)*dx,south:b.south+y*dy,north:b.south+(y+1)*dy};
+  const zs=sampleTerrainGrid(cell,3).map(p=>p.z).filter(Number.isFinite);if(zs.length<5)continue;
+  all.push(...zs);const relief=Math.max(...zs)-Math.min(...zs),cx=(cell.west+cell.east)/2,cy=(cell.south+cell.north)/2,water=waterVisibleAt(cx,cy);
+  let score=50;if(relief<4)score+=12;else if(relief<12)score+=18;else if(relief<22)score+=7;else score-=Math.min(30,(relief-22)*1.2);if(water)score+=18;score=Math.max(0,Math.min(92,Math.round(score)));
+  if(score>=55)features.push({type:'Feature',properties:{score,relief:Number(relief.toFixed(1)),water},geometry:{type:'Polygon',coordinates:[[[cell.west,cell.south],[cell.east,cell.south],[cell.east,cell.north],[cell.west,cell.north],[cell.west,cell.south]]] }});
+ }
+ if(temporary)try{mapInstance.setTerrain(null);}catch(e){}
+ mapInstance.getSource('terrain-candidates')?.setData({type:'FeatureCollection',features});
+ if(all.length<15){report.textContent='Недостаточно данных высот. Подожди загрузки рельефа и повтори.';return;}
+ const min=Math.min(...all),max=Math.max(...all),waterCount=features.filter(f=>f.properties.water).length;
+ report.innerHTML='<b>Поиск завершён</b><br>Проверено 25 ячеек; выделено перспективных: '+features.length+'<br>Диапазон высот: '+min.toFixed(1)+'–'+max.toFixed(1)+' м<br>Кандидаты рядом с отображёнными водными объектами: '+waterCount+'<br>Жёлто-оранжевые участки — сочетание относительно пологой поверхности и/или видимого водотока.<br><span style="color:#c8b99f">Это предварительный природный фильтр. Исторические ярмарки, деревни и старые русла нужно подтверждать архивными картами и документами. Отсутствие подсветки ничего не доказывает.</span>';
+ };mapInstance.once('idle',run);mapInstance.triggerRepaint();setTimeout(run,6500);
+}
 function initModernMap(){
   if(mapInstance || !window.maplibregl) return;
   mapInstance=new maplibregl.Map({container:'modernMap',style:'https://tiles.openfreemap.org/styles/liberty',center:[35.28,54.32],zoom:8,attributionControl:true,preserveDrawingBuffer:true});
@@ -684,7 +717,7 @@ function initModernMap(){
     // Keep major roads visible above the satellite layer as part of the hybrid view.
     layers.filter(l=>l.type==='line'&&/(road|transport|highway|rail|bridge|tunnel|ferry)/i.test(l.id)).forEach(l=>{try{mapInstance.moveLayer(l.id);}catch(e){}});
     historicLoaded=true;document.getElementById('mapStatus').textContent='Гибридная карта загружена: спутник, подписи и дороги. Можно открыть карту Мещовского уезда.';
-    setupTerrainLayers();bindTerrainControls();initAnalysisZoneTools();ensureAnalysisZoneLayers();
+    setupTerrainLayers();bindTerrainControls();initAnalysisZoneTools();ensureAnalysisZoneLayers();ensureTerrainCandidateLayers();
   });
   mapInstance.on('error',()=>{document.getElementById('mapStatus').textContent='Не удалось загрузить современную карту. Для офлайн-режима её нужно заранее скачать в мобильной версии приложения.';});
 }
