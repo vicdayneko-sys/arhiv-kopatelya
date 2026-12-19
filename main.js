@@ -95,7 +95,7 @@ ipcMain.handle('ai:local-status', async () => {
     if (!response.ok) return { available: false, reason: 'Ollama вернул HTTP ' + response.status };
     const data = await response.json();
     const models = Array.isArray(data.models) ? data.models.map(m => m.name) : [];
-    return { available: true, modelInstalled: models.some(n => /^qwen2\\.5vl:3b(?:$|\\s)/i.test(n)), models };
+    return { available: true, modelInstalled: models.some(n => /^qwen2\.5vl:3b(?:$|\s)/i.test(n)), models };
   } catch (error) {
     return { available: false, reason: 'Ollama не запущен или не установлен. ' + String(error && error.message || error) };
   }
