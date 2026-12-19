@@ -88,6 +88,67 @@ ipcMain.handle('maps:start-download', async (event, payload) => {
   return { ...result, path: target };
 });
 
+// Локальный ИИ: Ollama доступен только на этом компьютере (127.0.0.1).
+ipcMain.handle('ai:local-status', async () => {
+  try {
+    const response = await fetch('http://127.0.0.1:11434/api/tags', { signal: AbortSignal.timeout(4000) });
+    if (!response.ok) return { available: false, reason: 'Ollama вернул HTTP ' + response.status };
+    const data = await response.json();
+    const models = Array.isArray(data.models) ? data.models.map(m => m.name) : [];
+    return { available: true, modelInstalled: models.some(n => /^qwen2\\.5vl:3b(?:$|\\s)/i.test(n)), models };
+  } catch (error) {
+    return { available: false, reason: 'Ollama не запущен или не установлен. ' + String(error && error.message || error) };
+  }
+});
+
+ipcMain.handle('ai:analyze-satellite', async (_event, payload) => {
+  const image = String(payload && payload.image || '');
+  const category = payload && payload.category === 'churches' ? 'churches' : 'settlements';
+  if (!image || image.length > 12_000_000 || !/^[A-Za-z0-9+/=]+$/.test(image)) {
+    throw new Error('Снимок карты пустой или слишком большой.');
+  }
+  const prompt = [
+    'Ты анализируешь фрагмент современной спутниковой карты как осторожный специалист по дистанционному зондированию.',
+    'Категория интереса: ' + (category === 'churches' ? 'отдельные здания, которые по видимому плану могут быть церковью или часовней' : 'группы зданий, дворов, регулярные следы бывшей застройки или планировки поселения'),
+    'Отмечай только реально различимые на изображении признаки. Не утверждай, что объект исторический или археологический.',
+    'Не выдумывай объекты. Если явных признаков нет, верни пустой detections.',
+    'Координаты bbox укажи в нормализованной шкале 0..1000: [x_min,y_min,x_max,y_max], начало координат в левом верхнем углу.',
+    'Максимум 8 находок. confidence от 0 до 1. evidence кратко описывает видимый признак.',
+    'Верни только JSON без Markdown строго такого вида: {"detections":[{"label":"settlement или church","bbox":[100,100,300,300],"confidence":0.45,"evidence":"видимый признак"}]}'
+  ].join(' ');
+  const response = await fetch('http://127.0.0.1:11434/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(180000),
+    body: JSON.stringify({
+      model: 'qwen2.5vl:3b',
+      stream: false,
+      format: 'json',
+      messages: [{ role: 'user', content: prompt, images: [image] }],
+      options: { temperature: 0.1 }
+    })
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error('Ошибка локальной модели HTTP ' + response.status + (detail ? ': ' + detail.slice(0, 300) : ''));
+  }
+  const data = await response.json();
+  let parsed;
+  try { parsed = JSON.parse(data.message && data.message.content || '{}'); }
+  catch { throw new Error('Модель вернула ответ не в формате JSON. Повтори анализ.'); }
+  const detections = Array.isArray(parsed.detections) ? parsed.detections.slice(0, 8).map(item => {
+    const b = Array.isArray(item.bbox) ? item.bbox.map(v => Math.max(0, Math.min(1000, Number(v) || 0))) : [];
+    if (b.length !== 4 || b[2] <= b[0] || b[3] <= b[1]) return null;
+    return {
+      label: category === 'churches' ? 'church' : 'settlement',
+      bbox: b,
+      confidence: Math.max(0, Math.min(1, Number(item.confidence) || 0)),
+      evidence: String(item.evidence || '').slice(0, 400)
+    };
+  }).filter(Boolean) : [];
+  return { detections, model: 'qwen2.5vl:3b' };
+});
+
 ipcMain.handle('mende:get-status', async () => {
   const file = path.join(app.getPath('userData'), 'maps', 'mende-tver.sqlitedb');
   if (!fs.existsSync(file)) return { installed: false, file, reason: 'Файл базы не найден' };
