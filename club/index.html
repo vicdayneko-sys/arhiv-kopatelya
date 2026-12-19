@@ -660,7 +660,7 @@ function inspectSelectedTerrainZone(){
    const v=mapInstance.queryTerrainElevation({lng,lat},{exaggerated:false});
    if(Number.isFinite(v))vals.push(v);
   }
-  if(vals.length<8){report.textContent='Недостаточно данных высот для этой области. Приблизь карту, подожди загрузки рельефа и повтори оценку.';return;}
+  if(temporaryTerrain){try{mapInstance.setTerrain(null);}catch(e){}}\n  if(vals.length<8){report.textContent='Недостаточно данных высот для этой области. Приблизь карту, подожди загрузки рельефа и повтори оценку.';return;}
   const min=Math.min(...vals),max=Math.max(...vals),mean=vals.reduce((a,b)=>a+b,0)/vals.length,relief=max-min;
   let terrainClass,interpretation;
   if(relief<8){terrainClass='слаборасчленённая поверхность';interpretation='Возможны пойменные или равнинные участки. Нужна проверка риска подтопления и расстояния до воды.';}
@@ -668,7 +668,7 @@ function inspectSelectedTerrainZone(){
   else{terrainClass='выраженный перепад высот';interpretation='Внутри зоны есть заметные склоны или долины. Для поселения важны локальные ровные площадки, а не весь участок целиком.';}
   report.innerHTML='<b>Предварительная оценка рельефа</b><br>Точек измерения: '+vals.length+' из 49<br>Высоты: '+min.toFixed(1)+'–'+max.toFixed(1)+' м; средняя: '+mean.toFixed(1)+' м<br>Перепад высот: '+relief.toFixed(1)+' м<br><b>'+terrainClass+'</b><br>'+interpretation+'<br><span style="color:#c8b99f">Это геоморфологическая подсказка, не подтверждение поселения. Реки на современной карте могли изменить русло.</span>';
  };
- if(mapInstance.getSource('terrain-dem')){mapInstance.once('idle',sample);mapInstance.triggerRepaint();setTimeout(()=>{if(report.textContent.includes('Загружаем'))sample();},1800);}else report.textContent='Источник цифровой модели высот ещё не подключён. Перезагрузи карту.';
+ if(mapInstance.getSource('terrain-dem')){mapInstance.once('idle',sample);mapInstance.triggerRepaint();setTimeout(sample,4500);}else report.textContent='Источник цифровой модели высот ещё не подключён. Перезагрузи карту.';
 }
 
 function initModernMap(){
