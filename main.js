@@ -134,12 +134,29 @@ ipcMain.handle('maps:import-don1865', async () => {
 });
 
 ipcMain.handle('maps:don1865-status', async () => {
+  const file = path.join(app.getPath('userData'), 'maps', 'voysko-donskoe-1865.sqlitedb');
   try {
     const db = getDon1865Db();
-    if (!db) return { installed: false };
+    if (!db) return { installed: false, file };
     const stats = db.prepare('SELECT COUNT(*) AS count, MIN(z) AS minZoom, MAX(z) AS maxZoom FROM tiles').get();
-    return { installed: true, ...stats };
-  } catch (error) { return { installed: false, error: String(error && error.message || error) }; }
+    const integrity = db.prepare('PRAGMA quick_check').get();
+    return { installed: true, valid: integrity?.quick_check === 'ok' && Number(stats.count) > 0, integrity: integrity?.quick_check || 'ошибка', bytes: fs.statSync(file).size, file, ...stats };
+  } catch (error) { return { installed: true, valid: false, file, error: String(error && error.message || error) }; }
+});
+
+ipcMain.handle('maps:delete', async (_event, fileName) => {
+  const allowed = new Set(['mende-tver.sqlitedb', 'voysko-donskoe-1865.sqlitedb']);
+  if (!allowed.has(String(fileName))) throw new Error('Удаление этого файла запрещено.');
+  const target = path.join(app.getPath('userData'), 'maps', fileName);
+  if (fileName === 'mende-tver.sqlitedb') {
+    try { if (mendeDb) mendeDb.close(); } catch {}
+    mendeDb = null; mendeDbPath = '';
+  } else {
+    try { if (don1865Db) don1865Db.close(); } catch {}
+    don1865Db = null; don1865DbPath = '';
+  }
+  await fs.promises.rm(target, { force: true });
+  return { deleted: true, fileName };
 });
 
 // Локальный ИИ: Ollama доступен только на этом компьютере (127.0.0.1).
@@ -375,8 +392,9 @@ ipcMain.handle('mende:get-status', async () => {
     const schema = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='tiles'").get();
     if (!schema) return { installed: true, valid: false, file, reason: 'В базе отсутствует таблица tiles' };
     const stats = db.prepare('SELECT COUNT(*) AS count, MIN(z) AS minZoom, MAX(z) AS maxZoom, MIN(x) AS minX, MAX(x) AS maxX, MIN(y) AS minY, MAX(y) AS maxY FROM tiles').get();
-    const subdomains = db.prepare('SELECT DISTINCT s FROM tiles ORDER BY s LIMIT 16').all().map(row => row.s);
-    return { installed: true, valid: true, file, ...stats, subdomains };
+    const integrity = db.prepare('PRAGMA quick_check').get();
+    const valid = integrity?.quick_check === 'ok' && Number(stats.count) > 0;
+    return { installed: true, valid, integrity: integrity?.quick_check || 'ошибка', bytes: fs.statSync(file).size, file, ...stats, subdomains };
   } catch (error) {
     return { installed: true, valid: false, file, reason: String(error && error.message || error) };
   } finally {
