@@ -176,6 +176,13 @@ footer{color:#819184;border-color:#2d4032}
       <input id="overlayOpacity" type="range" min="0" max="100" value="55" aria-label="Прозрачность исторической карты">
     </div>
   </div>
+  <div class="map-tools" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px">
+    <button type="button" id="gpsLocateBtn">Моё местоположение</button>
+    <button type="button" id="trackStartBtn">Начать GPS-трек</button>
+    <button type="button" id="trackStopBtn" disabled>Остановить трек</button>
+    <button type="button" id="trackExportBtn" disabled>Экспорт GPX</button>
+  </div>
+  <div class="map-status" id="gpsStatus" aria-live="polite">GPS выключен. Геопозиция запрашивается только после нажатия кнопки.</div>
   <div class="map-status" id="mapStatus">Подключение современной карты…</div>
   <div class="analysis-zone-panel" style="background:#17231b;border-color:#617b58">
     <h3>Рельеф и водная сеть</h3>
@@ -857,6 +864,58 @@ function scanTerrainCandidates(){
  report.innerHTML='<b>Поиск завершён</b><br>Проверено 25 ячеек; выделено перспективных: '+features.length+'<br>Диапазон высот: '+min.toFixed(1)+'–'+max.toFixed(1)+' м<br>Кандидаты рядом с отображёнными водными объектами: '+waterCount+'<br>Жёлто-оранжевые участки — сочетание относительно пологой поверхности и/или видимого водотока.<br><span style="color:#c8b99f">Это предварительный природный фильтр. Исторические ярмарки, деревни и старые русла нужно подтверждать архивными картами и документами. Отсутствие подсветки ничего не доказывает.</span>';
  };mapInstance.once('idle',run);mapInstance.triggerRepaint();setTimeout(run,6500);
 }
+// GPS-навигация и запись маршрута. Координаты остаются на устройстве;
+ // запись не включается без явного нажатия пользователя.
+let gpsWatchId=null,gpsTrack=[],gpsLastFix=null;
+function gpsStatus(message){const el=document.getElementById('gpsStatus');if(el)el.textContent=message;}
+function ensureGpsLayers(){
+ if(!mapInstance||!mapInstance.isStyleLoaded())return;
+ if(!mapInstance.getSource('user-gps-position'))mapInstance.addSource('user-gps-position',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ if(!mapInstance.getLayer('user-gps-position-dot'))mapInstance.addLayer({id:'user-gps-position-dot',type:'circle',source:'user-gps-position',paint:{'circle-radius':8,'circle-color':'#39a9ff','circle-stroke-color':'#fff','circle-stroke-width':2}});
+ if(!mapInstance.getSource('user-gps-track'))mapInstance.addSource('user-gps-track',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:[]},properties:{}}});
+ if(!mapInstance.getLayer('user-gps-track-line'))mapInstance.addLayer({id:'user-gps-track-line',type:'line',source:'user-gps-track',paint:{'line-color':'#39a9ff','line-width':4,'line-opacity':.9}});
+}
+function renderGps(){
+ if(!mapInstance||!mapInstance.isStyleLoaded())return;ensureGpsLayers();
+ const p=gpsLastFix;
+ mapInstance.getSource('user-gps-position')?.setData({type:'FeatureCollection',features:p?[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p.longitude,p.latitude]}}]:[]});
+ mapInstance.getSource('user-gps-track')?.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:gpsTrack.map(x=>[x.longitude,x.latitude])}});
+}
+function acceptGpsPosition(pos){
+ gpsLastFix={latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:pos.coords.accuracy,time:pos.timestamp};
+ if(gpsWatchId!==null){gpsTrack.push(gpsLastFix);renderGps();}
+ gpsStatus('GPS: '+gpsLastFix.latitude.toFixed(6)+', '+gpsLastFix.longitude.toFixed(6)+' · точность ±'+Math.round(gpsLastFix.accuracy)+' м'+(gpsWatchId!==null?' · записано точек: '+gpsTrack.length:''));
+}
+function gpsError(err){const messages={1:'Доступ к геопозиции запрещён. Разреши его в настройках браузера/приложения.',2:'Устройство не смогло определить местоположение.',3:'Истекло время ожидания GPS.'};gpsStatus(messages[err.code]||'Ошибка GPS: '+err.message);}
+function locateGps(){
+ if(!navigator.geolocation){gpsStatus('Геолокация недоступна в этой среде.');return;}
+ gpsStatus('Определяем местоположение…');
+ navigator.geolocation.getCurrentPosition(pos=>{acceptGpsPosition(pos);if(mapInstance){ensureGpsLayers();renderGps();mapInstance.flyTo({center:[pos.coords.longitude,pos.coords.latitude],zoom:15});}},gpsError,{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
+}
+function startGpsTrack(){
+ if(!navigator.geolocation){gpsStatus('Геолокация недоступна в этой среде.');return;}
+ if(gpsWatchId!==null)return;gpsTrack=[];gpsStatus('Запрашиваем разрешение GPS…');
+ gpsWatchId=navigator.geolocation.watchPosition(pos=>{acceptGpsPosition(pos);if(gpsTrack.length===1)mapInstance?.flyTo({center:[pos.coords.longitude,pos.coords.latitude],zoom:15});},err=>{gpsError(err);stopGpsTrack();},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+ document.getElementById('trackStartBtn').disabled=true;document.getElementById('trackStopBtn').disabled=false;
+}
+function stopGpsTrack(){
+ if(gpsWatchId!==null)navigator.geolocation.clearWatch(gpsWatchId);gpsWatchId=null;
+ document.getElementById('trackStartBtn').disabled=false;document.getElementById('trackStopBtn').disabled=true;
+ document.getElementById('trackExportBtn').disabled=gpsTrack.length<2;
+ gpsStatus('Запись остановлена. Точек: '+gpsTrack.length+'. Трек хранится только в памяти до закрытия приложения.');
+}
+function exportGpsTrack(){
+ if(gpsTrack.length<2)return;
+ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const points=gpsTrack.map(p=>'<trkpt lat="'+p.latitude+'" lon="'+p.longitude+'"><time>'+new Date(p.time).toISOString()+'</time></trkpt>').join('');
+ const gpx='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Архив Копателя" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>GPS-трек Архив Копателя</name><trkseg>'+points+'</trkseg></trk></gpx>';
+ const url=URL.createObjectURL(new Blob([gpx],{type:'application/gpx+xml'})),a=document.createElement('a');a.href=url;a.download='arhiv-kopatelya-track-'+new Date().toISOString().slice(0,10)+'.gpx';a.click();URL.revokeObjectURL(url);
+}
+document.getElementById('gpsLocateBtn')?.addEventListener('click',locateGps);
+document.getElementById('trackStartBtn')?.addEventListener('click',startGpsTrack);
+document.getElementById('trackStopBtn')?.addEventListener('click',stopGpsTrack);
+document.getElementById('trackExportBtn')?.addEventListener('click',exportGpsTrack);
+
 function initModernMap(){
   if(mapInstance || !window.maplibregl) return;
   mapInstance=new maplibregl.Map({container:'modernMap',style:'https://tiles.openfreemap.org/styles/liberty',center:[35.28,54.32],zoom:8,attributionControl:true,preserveDrawingBuffer:true});
@@ -870,7 +929,7 @@ function initModernMap(){
     // Keep major roads visible above the satellite layer as part of the hybrid view.
     layers.filter(l=>l.type==='line'&&/(road|transport|highway|rail|bridge|tunnel|ferry)/i.test(l.id)).forEach(l=>{try{mapInstance.moveLayer(l.id);}catch(e){}});
     historicLoaded=true;document.getElementById('mapStatus').textContent='Гибридная карта загружена: спутник, подписи и дороги. Можно открыть карту Мещовского уезда.';
-    setupTerrainLayers();bindTerrainControls();initAnalysisZoneTools();ensureAnalysisZoneLayers();ensureTerrainCandidateLayers();
+    setupTerrainLayers();bindTerrainControls();initAnalysisZoneTools();ensureAnalysisZoneLayers();ensureTerrainCandidateLayers();ensureGpsLayers();
   });
   mapInstance.on('error',()=>{document.getElementById('mapStatus').textContent='Не удалось загрузить современную карту. Для офлайн-режима её нужно заранее скачать в мобильной версии приложения.';});
 }
