@@ -322,25 +322,35 @@ renderArchiveSources();
 
 // Комплексный анализ выполняется локально в Windows-приложении через Ollama.
 async function collectIntegratedMapContext(){
- const bundle={terrain:null,satelliteCandidates:[],selectedZone:Boolean(getSelectedZoneBounds())};
+ const selectedBounds=getSelectedZoneBounds();
+ const visibleBounds=mapInstance&&mapInstance.getBounds?mapInstance.getBounds():null;
+ const bounds=selectedBounds|| (visibleBounds?{
+  west:visibleBounds.getWest(),east:visibleBounds.getEast(),
+  south:visibleBounds.getSouth(),north:visibleBounds.getNorth()
+ }:null);
+ const bundle={
+  terrain:null,satelliteCandidates:[],
+  selectedZone:Boolean(selectedBounds),
+  samplingArea:selectedBounds?'выделенная зона':'текущая видимая область карты'
+ };
  const candidates=analysisZones.filter(z=>z.feature?.properties?.source==='local-ai').slice(-12);
  bundle.satelliteCandidates=candidates.map(z=>({
   confidence:Math.max(0,Math.min(1,Number(z.feature?.properties?.confidence)||0)),
   evidence:String(z.feature?.properties?.evidence||z.name||'Визуальный кандидат без описания').slice(0,260)
  }));
- const bounds=getSelectedZoneBounds();
- if(!bounds||!mapInstance||!mapInstance.isStyleLoaded())return bundle;
+ if(!bounds){bundle.terrainError='Карта не открыта. Открой раздел «Карты», дождись загрузки подложки и повтори анализ.';return bundle;}
+ if(!mapInstance||!mapInstance.isStyleLoaded()){bundle.terrainError='Стиль карты ещё загружается. Повтори анализ после полной загрузки карты.';return bundle;}
  let temporary=false;
  try{
   setupTerrainLayers();
-  if(!mapInstance.getSource('terrain-dem'))return bundle;
+  if(!mapInstance.getSource('terrain-dem'))throw new Error('Источник цифровой модели высот не создан.');
   temporary=!terrainEnabled;
   if(temporary)mapInstance.setTerrain({source:'terrain-dem',exaggeration:1});
   await new Promise(resolve=>{
    let settled=false;
-   const finish=()=>{if(settled)return;settled=true;clearTimeout(timer);resolve();};
-   const timer=setTimeout(finish,3500);
-   mapInstance.once('idle',finish);
+   const finish=()=>{if(settled)return;settled=true;clearTimeout(timer);mapInstance.off('idle',finish);resolve();};
+   const timer=setTimeout(finish,6500);
+   mapInstance.on('idle',finish);
    mapInstance.triggerRepaint();
   });
   const samples=sampleTerrainGrid(bounds,7).map(p=>p.z).filter(Number.isFinite);
@@ -352,7 +362,18 @@ async function collectIntegratedMapContext(){
     if(waterVisibleAt(lng,lat))waterSamples++;
    }
    const min=Math.min(...samples),max=Math.max(...samples),mean=samples.reduce((a,b)=>a+b,0)/samples.length;
-   bundle.terrain={sampleCount:samples.length,minElevation:Number(min.toFixed(1)),maxElevation:Number(max.toFixed(1)),meanElevation:Number(mean.toFixed(1)),reliefRange:Number((max-min).toFixed(1)),waterGridHits:waterSamples,waterGridTotal:25};
+   bundle.terrain={
+    sampleCount:samples.length,
+    minElevation:Number(min.toFixed(1)),
+    maxElevation:Number(max.toFixed(1)),
+    meanElevation:Number(mean.toFixed(1)),
+    reliefRange:Number((max-min).toFixed(1)),
+    waterGridHits:waterSamples,waterGridTotal:25,
+    samplingArea:bundle.samplingArea,
+    mapZoom:Number(mapInstance.getZoom().toFixed(1))
+   };
+  }else{
+   bundle.terrainError='DEM вернула только '+samples.length+'/49 высотных точек. Приблизь карту, дождись загрузки рельефа и повтори анализ.';
   }
  }catch(error){bundle.terrainError=String(error.message||error).slice(0,180);}
  finally{if(temporary)try{mapInstance.setTerrain(null);}catch(error){}}
@@ -381,7 +402,9 @@ async function runArchiveResearch(){
   const data=await window.ArhivMapsDesktop.researchArchive(payload);
   const hits=(data.sources||[]).map(s=>'<div class="tile" style="margin:10px 0"><b>'+esc(s.title||'Без названия')+'</b><p class="small">'+esc(s.description||'')+'</p><p class="small">Источник: '+esc(s.provider||'')+' · '+esc(s.date||'Дата не указана')+'</p>'+(s.url?'<a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">Открыть запись источника</a>':'')+'</div>').join('');
   const used=data.contextUsed||{};
-  const contextLine='Учтено: '+(used.clues||0)+' отмеченных признаков · '+(used.terrain?'данные рельефа':'без данных рельефа')+' · '+(used.satelliteCandidates||0)+' спутниковых кандидатов · '+(used.selectedZone?'выделенная зона выбрана':'зона не выбрана')+'.';
+  const clueLine=(used.clueLabels||[]).join(', ');
+  const terrainLine=used.terrain?'рельеф: '+(used.terrainSamples||0)+'/49 точек, '+(used.terrainArea||'область не указана'):'рельеф не получен';
+  const contextLine='Учтено: '+(used.clues||0)+' отмеченных признаков'+(clueLine?' ('+clueLine+')':'')+' · '+terrainLine+' · '+(used.satelliteCandidates||0)+' спутниковых кандидатов · '+(used.selectedZone?'выделенная зона':'текущий охват карты')+'.'+(used.terrainError?' Причина: '+used.terrainError:'');
   out.innerHTML='<div class="tile"><span class="tag">Локальный анализ · '+esc(data.model||'Ollama')+'</span><h3>Результат исследования</h3><p class="small">'+esc(contextLine)+'</p><div style="white-space:pre-wrap">'+esc(data.analysis||'Модель не вернула текстовый анализ.')+'</div></div><h3>Найденные источники ('+(data.sources||[]).length+')</h3>'+(hits||'<p class="small">По заданному запросу в открытых каталогах совпадений не найдено.</p>')+'<p class="small">Каталоги неполные. Отсутствие совпадения не доказывает отсутствие поселения. Современная гидрография и рельеф не подтверждают историческое назначение участка.</p>';
  }catch(error){out.innerHTML='<div class="tile"><b>Не удалось выполнить комплексный ИИ-анализ</b><p>'+esc(error.message)+'</p><p class="small">Проверь, что Ollama запущена и модель qwen2.5vl:3b установлена.</p></div>';}
  finally{button.disabled=false;button.textContent='Запустить комплексный ИИ-анализ';}
