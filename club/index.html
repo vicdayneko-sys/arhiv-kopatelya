@@ -645,14 +645,14 @@ async function listStoredMaps(){
    }
   }catch(e){rows.push({kind:'notice',name:'Нативные офлайн-карты',size:'Не удалось проверить состояние: '+(e.message||String(e))});}
  }else if(window.ArhivMapsAndroid){
-  try{if(window.ArhivMapsAndroid.hasMapFile())rows.push({kind:'native',id:'mende-tver-1853',name:'Карта Менде · Тверская губерния, 1853',valid:true,size:'Установлена на устройстве'});}catch(e){}
+  try{if(window.ArhivMapsAndroid.hasMapFile())rows.push({kind:'native',id:'mende-tver-1853',file:'mende-tver.sqlitedb',name:'Карта Менде · Тверская губерния, 1853',valid:true,size:'Установлена на устройстве'});}catch(e){}
  }
  if(!rows.length){host.textContent='Пока нет скачанных исторических карт.';return;}
  host.innerHTML=rows.map(m=>{
   if(m.kind==='notice')return '<div class="actions"><span>'+esc(m.name)+' · '+esc(m.size)+'</span></div>';
   if(m.kind==='native'){
    const action=m.id==='mende-tver-1853'?'openTverHistoricMap()':'openDon1865Map()';
-   return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span>'+(m.valid?'<button class="btn" type="button" onclick="'+action+'">Открыть на карте</button>':'<span class="tag">Требуется переустановка</span>')+(window.ArhivMapsDesktop?'<button class="btn danger" type="button" onclick="deleteNativeMap(\''+esc(m.file)+'\')">Удалить файл</button>':'')+'</div>';
+   return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span>'+(m.valid?'<button class="btn" type="button" onclick="'+action+'">Открыть на карте</button>':'<span class="tag">Требуется переустановка</span>')+(window.ArhivMapsDesktop?'<button class="btn danger" type="button" onclick="deleteNativeMap(\\''+esc(m.file)+'\\')">Удалить файл</button>':(window.ArhivMapsAndroid&&m.file?'<button class="btn danger" type="button" onclick="deleteAndroidMap(\\''+esc(m.file)+'\\')">Удалить файл</button>':''))+'</div>';
   }
   return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span><button class="btn" type="button" onclick="openStoredMap(\''+esc(m.id)+'\')">Открыть на карте</button><button class="btn" type="button" onclick="deleteStoredMap(\''+esc(m.id)+'\')">Удалить</button></div>';
  }).join('');
@@ -683,6 +683,22 @@ async function deleteNativeMap(fileName){
   await window.ArhivMapsDesktop.deleteMap(fileName);
   const layerId=fileName==='mende-tver.sqlitedb'?'tver-mende-1853-layer':'don1865-local-layer';
   const sourceId=fileName==='mende-tver.sqlitedb'?'tver-mende-1853-source':'don1865-local-source';
+  if(mapInstance?.getLayer(layerId))mapInstance.removeLayer(layerId);
+  if(mapInstance?.getSource(sourceId))mapInstance.removeSource(sourceId);
+  await listStoredMaps();
+  const status=document.getElementById('tverLayerStatus');if(status)status.textContent='Файл карты удалён с устройства.';
+ }catch(e){alert('Не удалось удалить карту: '+(e.message||String(e)));}
+}
+
+
+async function deleteAndroidMap(fileName){
+ if(!window.ArhivMapsAndroid?.deleteMapFile){alert('Удаление карты недоступно в этой версии Android-приложения.');return;}
+ if(fileName!=='mende-tver.sqlitedb'){alert('Удаление этого файла запрещено.');return;}
+ if(!confirm('Удалить карту Менде с устройства? Для повторного использования её придётся скачать заново.'))return;
+ try{
+  const deleted=window.ArhivMapsAndroid.deleteMapFile(fileName);
+  if(!deleted)throw new Error('Android не смог удалить файл. Возможно, база ещё используется.');
+  const layerId='tver-mende-1853-layer',sourceId='tver-mende-1853-source';
   if(mapInstance?.getLayer(layerId))mapInstance.removeLayer(layerId);
   if(mapInstance?.getSource(sourceId))mapInstance.removeSource(sourceId);
   await listStoredMaps();
