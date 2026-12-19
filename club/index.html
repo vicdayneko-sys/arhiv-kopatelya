@@ -645,7 +645,7 @@ async function listStoredMaps(){
    }
   }catch(e){rows.push({kind:'notice',name:'Нативные офлайн-карты',size:'Не удалось проверить состояние: '+(e.message||String(e))});}
  }else if(window.ArhivMapsAndroid){
-  try{if(window.ArhivMapsAndroid.hasMapFile())rows.push({kind:'native',id:'mende-tver-1853',name:'Карта Менде · Тверская губерния, 1853',size:'Установлена на устройстве'});}catch(e){}
+  try{if(window.ArhivMapsAndroid.hasMapFile())rows.push({kind:'native',id:'mende-tver-1853',name:'Карта Менде · Тверская губерния, 1853',valid:true,size:'Установлена на устройстве'});}catch(e){}
  }
  if(!rows.length){host.textContent='Пока нет скачанных исторических карт.';return;}
  host.innerHTML=rows.map(m=>{
