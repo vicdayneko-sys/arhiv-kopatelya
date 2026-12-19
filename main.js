@@ -96,7 +96,7 @@ function requestFile(urlText, outputPath, webContents, redirects = 0) {
       const contentLength = Array.isArray(rawLength) ? rawLength[0] : rawLength;
       let append = false, initialBytes = 0, total = 0;
       if (response.statusCode === 206) {
-        const range = String(contentRange || '').match(/^bytes\\s+(\\d+)-(\\d+)\\/(\\d+|\\*)$/i);
+        const range = String(contentRange || '').match(/^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i);
         if (!range || Number(range[1]) !== offset || !offset) { response.resume(); reject(new Error('Некорректный диапазон продолжения загрузки.')); return; }
         append = true; initialBytes = offset; total = range[3] === '*' ? 0 : Number(range[3]);
       } else if (response.statusCode === 200) {
