@@ -630,7 +630,7 @@ function setupTerrainLayers(){
   mapInstance.addSource('terrain-dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,encoding:'terrarium',maxzoom:15,attribution:'Elevation data © AWS Terrain Tiles'});
  }
  if(!mapInstance.getLayer('terrain-hillshade')){
-  mapInstance.addLayer({id:'terrain-hillshade',type:'hillshade',source:'terrain-dem',layout:{visibility:hillshadeEnabled?'visible':'none'},paint:{'hillshade-exaggeration':0.55}});
+  const labelLayer=(mapInstance.getStyle().layers||[]).find(l=>l.type==='symbol');\n  mapInstance.addLayer({id:'terrain-hillshade',type:'hillshade',source:'terrain-dem',layout:{visibility:hillshadeEnabled?'visible':'none'},paint:{'hillshade-exaggeration':0.55}},labelLayer?labelLayer.id:undefined);
  }
  waterwayLayerIds=(mapInstance.getStyle().layers||[]).filter(l=>/(waterway|river|stream|canal)/i.test(l.id)).map(l=>l.id);
  waterwayLayerIds.forEach(id=>{try{mapInstance.setLayoutProperty(id,'visibility',waterwaysEnabled?'visible':'none');}catch(e){}});
