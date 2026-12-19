@@ -20,8 +20,27 @@ export default {
    const area=String(body.area||"").trim().slice(0,120);
    if(!region||area.length<2)return json({error:"Укажи регион и название района или населённого пункта."},400,cors);
 
+   const clueLabels={road:"старая дорога или развилка",water:"близость реки или водоёма",field:"необычные границы полей",yard:"следы дворов или группы построек",mill:"мельница или плотина",church:"церковь, часовня или кладбище",multi:"объект присутствует на ранней карте и отсутствует на поздней",relief:"террасы или изменения рельефа"};
+   const clues=Array.isArray(body.clues)?body.clues.filter(x=>Object.prototype.hasOwnProperty.call(clueLabels,x)).slice(0,8):[];
+   const terrain=body.terrain&&typeof body.terrain==="object"?{
+    sampleCount:Math.max(0,Math.min(49,Number(body.terrain.sampleCount)||0)),
+    minElevation:Number.isFinite(Number(body.terrain.minElevation))?Number(body.terrain.minElevation):null,
+    maxElevation:Number.isFinite(Number(body.terrain.maxElevation))?Number(body.terrain.maxElevation):null,
+    meanElevation:Number.isFinite(Number(body.terrain.meanElevation))?Number(body.terrain.meanElevation):null,
+    reliefRange:Number.isFinite(Number(body.terrain.reliefRange))?Number(body.terrain.reliefRange):null,
+    waterGridHits:Math.max(0,Math.min(25,Number(body.terrain.waterGridHits)||0)),
+    waterGridTotal:25
+   }:null;
+   const satelliteCandidates=Array.isArray(body.satelliteCandidates)?body.satelliteCandidates.slice(0,12).map(x=>({
+    confidence:Math.max(0,Math.min(1,Number(x.confidence)||0)),
+    evidence:plain(x.evidence||"Визуальный кандидат без описания").slice(0,260)
+   })): [];
    const searchTerms=region.queries.map(term=>area+" "+term);
-   const archiveBatches=await Promise.all(searchTerms.map(async term=>{
+   if(clues.includes("church"))searchTerms.push(area+" приход церковь церковный приход историческое описание");
+   if(clues.includes("mill"))searchTerms.push(area+" мельница водяная мельница плотина переправа историческое описание");
+   if(clues.includes("multi"))searchTerms.push(area+" исчезнувшие деревни старые населённые места исторические карты");
+   const uniqueSearchTerms=[...new Set(searchTerms)].slice(0,6);
+   const archiveBatches=await Promise.all(uniqueSearchTerms.map(async term=>{
     const [ia,gb]=await Promise.all([
      fetch("https://archive.org/advancedsearch.php?q="+encodeURIComponent("("+term+") AND mediatype:texts")+"&fl[]=identifier,title,description,year,date&rows=5&page=1&output=json").then(r=>r.ok?r.json():null).catch(()=>null),
      fetch("https://www.googleapis.com/books/v1/volumes?q="+encodeURIComponent(term)+"&maxResults=5&printType=books").then(r=>r.ok?r.json():null).catch(()=>null)
@@ -40,26 +59,34 @@ export default {
    const all=[...archiveBatches.flat(),...historicalMap,...currentMap];
    const seen=new Set(),sources=[];
    for(const item of all){const key=item.provider+"|"+item.title+"|"+item.date;if(!seen.has(key)){seen.add(key);sources.push(item);}}
-   const clues=Array.isArray(body.clues)?body.clues.slice(0,8).map(x=>String(x).slice(0,30)):[];
+   const clueDescriptions=clues.map(x=>clueLabels[x]);
    const prompt=[
     "Ты историко-библиографический помощник. Отвечай по-русски.",
     "Не выдумывай названия деревень, документы, даты, архивные шифры или координаты.",
     "Отделяй подтверждённые сведения из найденных записей от предположений.",
     "Сопоставляй исторические записи OpenHistoricalMap с современными объектами OpenStreetMap только как подсказки: совпадение названия не доказывает, что это одно и то же поселение.",
     "Отсутствие результата в любом каталоге не доказывает, что поселения не существовало или исчезло.",
+    "Сопоставляй независимые группы признаков: исторические записи и карты, спутниковые визуальные наблюдения, рельеф и водную сеть. Не складывай их механически в выдуманную вероятность.",
+    "Цифровая модель высот описывает современную поверхность с ограниченной точностью; близость к современной реке не означает близость к историческому руслу. Ровная поверхность сама по себе не указывает на поселение.",
+    "Спутниковые кандидаты получены локальной моделью компьютерного зрения и могут быть ошибочными. Описывай их как гипотезы, не подтверждай по ним возраст, назначение или историческое название.",
+    "Разделяй результат на: подтверждённые записи, картографические совпадения, природный контекст, визуальные гипотезы, что проверить дальше и ограничения данных.",
     "Не указывай координаты, точные места для поиска находок или маршруты к археологическим объектам. Не предлагай копать на памятниках археологии или охраняемых территориях.",
     "Объясни, какие варианты названия, даты и административные изменения стоит проверить в официальных архивах.",
     "Регион: "+region.label,
     "Запрос: "+area,
     "Период: "+String(body.period||"не указан"),
-    "Наблюдения на карте: "+clues.join(", "),
+    "Наблюдения пользователя на карте: "+(clueDescriptions.join(", ")||"не указаны"),
+    "Данные цифровой модели рельефа для выделенной зоны (если есть): "+JSON.stringify(terrain),
+    "Количество точек сетки с видимыми современными водными объектами: "+(terrain?terrain.waterGridHits+"/25":"нет данных"),
+    "Результаты локального распознавания спутникового изображения (это визуальные гипотезы, не исторические факты): "+JSON.stringify(satelliteCandidates),
+    "Выделенная зона на карте: "+(body.selectedZone?"да":"нет"),
     "Заметки пользователя: "+String(body.notes||"").slice(0,1000),
     "Найденные открытые записи (используй только их как фактическую основу):",
     JSON.stringify(sources.slice(0,24))
    ].join("\n\n");
    const result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{messages:[{role:"system",content:"Ты аккуратный исследователь исторических источников. Не галлюцинируй факты и всегда обозначай ограничения источников."},{role:"user",content:prompt}],max_tokens:1300,temperature:0.2});
    const analysis=result?.response||result?.choices?.[0]?.message?.content||"Модель не вернула анализ.";
-   return json({model:"Gemma 4 · Workers AI",analysis,sources:sources.slice(0,24),searched:{internetArchive:true,googleBooks:true,openHistoricalMap:true,openStreetMap:true}},200,cors);
+   return json({model:"Gemma 4 · Workers AI",analysis,sources:sources.slice(0,24),contextUsed:{clues:clues.length,terrain:Boolean(terrain&&terrain.sampleCount>=8),satelliteCandidates:satelliteCandidates.length,selectedZone:Boolean(body.selectedZone)},searched:{internetArchive:true,googleBooks:true,openHistoricalMap:true,openStreetMap:true}},200,cors);
   }catch(e){return json({error:"Ошибка обработки запроса: "+String(e.message||e).slice(0,180)},500,cors);}
  }
 };
