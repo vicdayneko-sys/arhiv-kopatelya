@@ -222,10 +222,11 @@ button,[role=button]{-webkit-appearance:none}
   </div>
   <div class="coin" style="margin:12px 0 14px;border-color:#a98249">
     <div class="nom">Земля Войска Донского · 1865 год</div>
-    <span class="tag">Историческая карта</span><span class="tag">Офлайн SQLite</span>
-    <p class="muted">Растровые тайлы хранятся локально. Эта версия использует предварительную географическую привязку, поэтому не подходит для точных измерений.</p>
-    <div class="actions"><button class="btn primary" type="button" onclick="installAndOpenDon1865Map()">Установить базу и открыть карту</button></div>
-    <p class="small" id="don1865LayerStatus">База ещё не установлена в приложении. Выбери скачанный файл .sqlitedb.</p>
+    <span class="tag">15,4 МБ · офлайн SQLite</span><span class="tag">Прямая загрузка в приложение</span>
+    <p class="muted">База загружается из каталога Архива Копателя и сохраняется на компьютере. После установки карта работает локально. Географическая привязка предварительная, поэтому слой не предназначен для точных измерений.</p>
+    <div class="actions"><button class="btn primary" id="downloadOpenDonMap" type="button" onclick="installAndOpenDon1865Map()">Скачать и открыть карту</button></div>
+    <p class="small" id="don1865LayerStatus">Проверка установленной базы…</p>
+    <div class="progress" style="height:9px;border-radius:20px;background:#120e0b;overflow:hidden;margin:8px 0"><div id="don1865DownloadBar" style="height:100%;width:0;background:linear-gradient(90deg,#c69a4d,#f0d58f);transition:width .15s"></div></div>
   </div>
   <div id="historicCatalog" class="coinlist"></div>
 </div>
@@ -484,17 +485,37 @@ const SHUBERT_SHEETS = [
 '6-4g','6-5g','6-6g','6-7g','6-8g'];
 async function installAndOpenDon1865Map(){
  const status=document.getElementById('don1865LayerStatus');
+ const button=document.getElementById('downloadOpenDonMap');
+ const bar=document.getElementById('don1865DownloadBar');
+ const url=window.DON_1865_DOWNLOAD_URL||'';
+ const fileName='voysko-donskoe-1865.sqlitedb';
  try{
-  if(!window.ArhivMapsDesktop||typeof window.ArhivMapsDesktop.importDon1865!=='function'){
-   status.textContent='Импорт базы доступен в Windows-приложении. В веб-версии локальная папка приложения недоступна.';return;
+  if(!window.ArhivMapsDesktop||typeof window.ArhivMapsDesktop.startDownload!=='function'){
+   status.textContent='Прямая установка этой карты сейчас доступна в Windows-приложении.';return;
   }
-  status.textContent='Выбери файл voysko-donskoe-1865.sqlitedb…';
-  const result=await window.ArhivMapsDesktop.importDon1865();
-  if(result.canceled){status.textContent='Импорт отменён.';return;}
-  if(!result.installed)throw new Error('Не удалось установить базу.');
-  status.textContent='База установлена: '+Number(result.count).toLocaleString('ru-RU')+' тайлов. Открываем карту…';
+  button.disabled=true;
+  const state=await window.ArhivMapsDesktop.getDon1865Status();
+  if(state.installed){
+   status.textContent='Карта уже установлена. Открываем локальную базу…';
+   await openDon1865Map();return;
+  }
+  if(!url)throw new Error('Не задан адрес файла в каталоге карт.');
+  if(!confirm('Скачать базу карты Войска Донского (15,4 МБ) в приложение?'))return;
+  bar.style.width='0%';
+  status.textContent='Подключаемся к хранилищу карт…';
+  const stop=window.ArhivMapsDesktop.onProgress(p=>{
+   const pct=Number(p.percent)||0;
+   bar.style.width=pct+'%';
+   status.textContent='Скачано '+(p.received/1048576).toFixed(1)+' МБ'+(p.total?' из '+(p.total/1048576).toFixed(1)+' МБ':'')+' · '+pct.toFixed(0)+'%';
+  });
+  try{await window.ArhivMapsDesktop.startDownload(url,fileName);}finally{stop();}
+  bar.style.width='100%';
+  const installed=await window.ArhivMapsDesktop.getDon1865Status();
+  if(!installed.installed)throw new Error(installed.error||'Файл скачан, но SQLite-база не прошла проверку открытия.');
+  status.textContent='База скачана и проверена. Открываем карту…';
   await openDon1865Map();
- }catch(e){status.textContent='Не удалось установить карту: '+(e&&e.message?e.message:String(e));}
+ }catch(e){status.textContent='Не удалось скачать или открыть карту: '+(e&&e.message?e.message:String(e));}
+ finally{if(button)button.disabled=false;}
 }
 async function openDon1865Map(){
  const status=document.getElementById('don1865LayerStatus');
