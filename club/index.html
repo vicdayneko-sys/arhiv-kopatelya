@@ -138,6 +138,11 @@ button,[role=button]{-webkit-appearance:none}
       <button type="button" class="secondary" id="clearAnalysisZones">Очистить зоны</button>
     </div>
     <div class="analysis-zone-legend"><span><i class="analysis-zone-dot"></i>Отмеченная область</span><span>Зоны сохраняются локально в браузере.</span></div>
+    <div class="analysis-zone-actions">
+      <button type="button" id="checkLocalAi">Проверить локальный ИИ</button>
+      <button type="button" id="analyzeLastZone" disabled>Анализировать выделенную зону</button>
+    </div>
+    <div class="analysis-zone-status" id="localAiStatus" aria-live="polite">Локальный ИИ ещё не проверен. Для работы потребуется Ollama и модель Qwen2.5-VL 3B.</div>
     <div class="analysis-zone-status" id="analysisZoneStatus" aria-live="polite">Нажми «Выделить область», затем зажми левую кнопку мыши и протяни прямоугольник по карте.</div>
     <div id="analysisZoneList" class="small" style="margin-top:8px"></div>
   </div>
@@ -469,10 +474,61 @@ function ensureAnalysisZoneLayers(){
  }else mapInstance.getSource('analysis-zones').setData(zoneFeatureCollection());
 }
 function updateAnalysisZoneSource(){ensureAnalysisZoneLayers();if(mapInstance&&mapInstance.getSource('analysis-zones'))mapInstance.getSource('analysis-zones').setData(zoneFeatureCollection());}
-function refreshAnalysisZoneList(){const host=document.getElementById('analysisZoneList');if(!host)return;if(!analysisZones.length){host.textContent='Пока ни одной зоны не отмечено.';return;}host.innerHTML=analysisZones.map((z,i)=>'<div style="padding:6px 0;border-top:1px solid #554235">'+(i+1)+'. <b>'+esc(z.name||(z.type==='churches'?'Церковь / часовня':'Возможное поселение'))+'</b> · '+(z.type==='churches'?'churches':'settlements')+'</div>').join('');}
+function refreshAnalysisZoneList(){const run=document.getElementById('analyzeLastZone');if(run)run.disabled=!localAiReady||!analysisZones.length;
+ const host=document.getElementById('analysisZoneList');if(!host)return;if(!analysisZones.length){host.textContent='Пока ни одной зоны не отмечено.';return;}host.innerHTML=analysisZones.map((z,i)=>'<div style="padding:6px 0;border-top:1px solid #554235">'+(i+1)+'. <b>'+esc(z.name||(z.type==='churches'?'Церковь / часовня':'Возможное поселение'))+'</b> · '+(z.type==='churches'?'churches':'settlements')+'</div>').join('');}
 function setZoneDrawMode(enabled){zoneDrawEnabled=enabled;zoneStart=null;zonePreview=null;document.getElementById('modernMap')?.classList.toggle('analysis-drawing',enabled);if(mapInstance){if(enabled)mapInstance.dragPan.disable();else mapInstance.dragPan.enable();}updateAnalysisZoneSource();setAnalysisZoneStatus(enabled?'Режим выделения включён. Зажми левую кнопку мыши и протяни прямоугольник по карте.':'Режим выделения выключен.');}
+let localAiReady=false;
+function setLocalAiStatus(message){const el=document.getElementById('localAiStatus');if(el)el.textContent=message;}
+async function checkLocalAi(){
+ const check=document.getElementById('checkLocalAi'),run=document.getElementById('analyzeLastZone');
+ if(!window.ArhivMapsDesktop?.getLocalAiStatus){setLocalAiStatus('Локальный ИИ доступен только в установленном Windows-приложении. Веб-версия не имеет доступа к модели на компьютере.');return;}
+ check.disabled=true;setLocalAiStatus('Проверяем Ollama на этом компьютере…');
+ try{
+  const status=await window.ArhivMapsDesktop.getLocalAiStatus();
+  localAiReady=Boolean(status.available&&status.modelInstalled);
+  if(!status.available)setLocalAiStatus('Ollama не обнаружена. Установи Ollama, затем скачай модель qwen2.5vl:3b. '+(status.reason||''));
+  else if(!status.modelInstalled)setLocalAiStatus('Ollama работает, но модель qwen2.5vl:3b не установлена. После установки модели нажми «Проверить локальный ИИ» ещё раз.');
+  else setLocalAiStatus('Локальный ИИ готов: qwen2.5vl:3b. Анализ выполняется на этом компьютере.');
+  run.disabled=!localAiReady||!analysisZones.length;
+ }catch(error){localAiReady=false;run.disabled=true;setLocalAiStatus('Не удалось проверить локальный ИИ: '+String(error.message||error));}
+ finally{check.disabled=false;}
+}
+async function analyzeLastZone(){
+ const button=document.getElementById('analyzeLastZone');
+ if(!mapInstance||!analysisZones.length){setLocalAiStatus('Сначала выдели прямоугольную зону на карте.');return;}
+ if(!window.ArhivMapsDesktop?.analyzeSatelliteImage){setLocalAiStatus('ИИ-анализ доступен только в Windows-приложении.');return;}
+ const zone=analysisZones[analysisZones.length-1],ring=zone.feature?.geometry?.coordinates?.[0];
+ if(!ring||ring.length<4){setLocalAiStatus('У последней зоны не найдены координаты. Выдели её заново.');return;}
+ const points=ring.map(c=>mapInstance.project({lng:c[0],lat:c[1]}));
+ const canvas=mapInstance.getCanvas(),left=Math.max(0,Math.floor(Math.min(...points.map(p=>p.x)))),top=Math.max(0,Math.floor(Math.min(...points.map(p=>p.y))));
+ const right=Math.min(canvas.width,Math.ceil(Math.max(...points.map(p=>p.x)))),bottom=Math.min(canvas.height,Math.ceil(Math.max(...points.map(p=>p.y))));
+ const width=right-left,height=bottom-top;
+ if(width<48||height<48){setLocalAiStatus('Выделенная зона слишком мала на текущем масштабе. Приблизь карту и выдели её заново.');return;}
+ button.disabled=true;setLocalAiStatus('Готовим снимок выделенной зоны…');
+ try{
+  const crop=document.createElement('canvas');crop.width=width;crop.height=height;
+  const ctx=crop.getContext('2d');ctx.drawImage(canvas,left,top,width,height,0,0,width,height);
+  const dataUrl=crop.toDataURL('image/jpeg',0.88),base64=dataUrl.split(',')[1];
+  if(!base64)throw new Error('Не удалось получить изображение карты. Обнови карту и попробуй снова.');
+  setLocalAiStatus('Модель анализирует снимок. Это может занять несколько минут…');
+  const result=await window.ArhivMapsDesktop.analyzeSatelliteImage(base64,document.getElementById('analysisZoneType').value);
+  let added=0;
+  for(const item of result.detections||[]){
+   const b=item.bbox.map(v=>v/1000),x1=left+b[0]*width,y1=top+b[1]*height,x2=left+b[2]*width,y2=top+b[3]*height;
+   const nw=mapInstance.unproject([x1,y1]),se=mapInstance.unproject([x2,y2]);
+   const feature=rectangleFeature(nw,se,{type:zone.type,source:'local-ai',confidence:item.confidence,evidence:item.evidence});
+   analysisZones.push({id:'ai-'+Date.now()+'-'+added,type:zone.type,name:(zone.type==='churches'?'Возможная церковь':'Возможный след поселения')+' · '+Math.round(item.confidence*100)+'%',createdAt:new Date().toISOString(),feature});
+   added++;
+  }
+  saveAnalysisZones();updateAnalysisZoneSource();refreshAnalysisZoneList();
+  setLocalAiStatus(added?'Готово. Модель предложила '+added+' зон. Проверь каждую вручную: спутниковый снимок не подтверждает историческое назначение объекта.':'Модель не нашла достаточно явных признаков в выделенной области.');
+ }catch(error){setLocalAiStatus('Ошибка анализа: '+String(error.message||error));}
+ finally{button.disabled=!localAiReady||!analysisZones.length;}
+}
 function initAnalysisZoneTools(){
  loadAnalysisZones();refreshAnalysisZoneList();
+ document.getElementById('checkLocalAi')?.addEventListener('click',checkLocalAi);
+ document.getElementById('analyzeLastZone')?.addEventListener('click',analyzeLastZone);
  document.getElementById('startZoneDraw')?.addEventListener('click',()=>{if(!mapInstance||!historicLoaded){setAnalysisZoneStatus('Сначала дождись загрузки спутниковой карты.');return;}setZoneDrawMode(true);});
  document.getElementById('cancelZoneDraw')?.addEventListener('click',()=>setZoneDrawMode(false));
  document.getElementById('clearAnalysisZones')?.addEventListener('click',()=>{analysisZones=[];saveAnalysisZones();updateAnalysisZoneSource();refreshAnalysisZoneList();setAnalysisZoneStatus('Все зоны очищены.');});
@@ -491,7 +547,7 @@ function initAnalysisZoneTools(){
 }
 function initModernMap(){
   if(mapInstance || !window.maplibregl) return;
-  mapInstance=new maplibregl.Map({container:'modernMap',style:'https://tiles.openfreemap.org/styles/liberty',center:[35.28,54.32],zoom:8,attributionControl:true});
+  mapInstance=new maplibregl.Map({container:'modernMap',style:'https://tiles.openfreemap.org/styles/liberty',center:[35.28,54.32],zoom:8,attributionControl:true,preserveDrawingBuffer:true});
   mapInstance.addControl(new maplibregl.NavigationControl(),'top-right');
   mapInstance.on('load',()=>{
     // Satellite imagery is placed underneath road and label layers to create a hybrid basemap.
