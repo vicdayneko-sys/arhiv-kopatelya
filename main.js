@@ -46,6 +46,25 @@ function safeFileName(name) {
   return clean || 'map.bin';
 }
 
+function validateDownloadedMap(filePath) {
+  let db;
+  try {
+    db = new DatabaseSync(filePath, { readOnly: true });
+    const integrity = db.prepare('PRAGMA quick_check').get();
+    if (integrity?.quick_check !== 'ok') throw new Error('SQLite quick_check не пройден.');
+    const schema = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='tiles'").get();
+    if (!schema) throw new Error('В SQLite-файле отсутствует таблица tiles.');
+    const stats = db.prepare('SELECT COUNT(*) AS count, MIN(z) AS minZoom, MAX(z) AS maxZoom FROM tiles').get();
+    if (!Number(stats.count)) throw new Error('В базе нет тайлов.');
+    const columns = db.prepare('PRAGMA table_info(tiles)').all().map(row => row.name);
+    if (!columns.includes('image')) throw new Error('В таблице tiles отсутствует поле image.');
+    const sample = db.prepare('SELECT image FROM tiles WHERE image IS NOT NULL LIMIT 1').get();
+    const image = sample?.image ? Buffer.from(sample.image) : Buffer.alloc(0);
+    if (image.length < 4 || image[0] !== 0xff || image[1] !== 0xd8) throw new Error('Образец тайла не является JPEG.');
+    return { valid: true, integrity: integrity.quick_check, count: Number(stats.count), minZoom: stats.minZoom, maxZoom: stats.maxZoom, bytes: fs.statSync(filePath).size };
+  } finally { try { if (db) db.close(); } catch {} }
+}
+
 function requestFile(urlText, outputPath, webContents, redirects = 0) {
   return new Promise((resolve, reject) => {
     let url;
@@ -54,40 +73,42 @@ function requestFile(urlText, outputPath, webContents, redirects = 0) {
       reject(new Error('Источник файла не входит в список разрешённых')); return;
     }
     if (redirects > 6) { reject(new Error('Слишком много перенаправлений')); return; }
-    const request = https.get(url, response => {
+    const partPath = outputPath + '.part';
+    const offset = fs.existsSync(partPath) ? fs.statSync(partPath).size : 0;
+    const request = https.get(url, { headers: offset ? { Range: 'bytes=' + offset + '-' } : {} }, response => {
       if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
-        const location = response.headers.location;
-        response.resume();
+        const location = response.headers.location; response.resume();
         if (!location) { reject(new Error('Пустое перенаправление')); return; }
-        requestFile(new URL(location, url).toString(), outputPath, webContents, redirects + 1).then(resolve, reject);
-        return;
+        requestFile(new URL(location, url).toString(), outputPath, webContents, redirects + 1).then(resolve, reject); return;
       }
-      if (response.statusCode !== 200) {
-        response.resume();
-        reject(new Error('Сервер вернул HTTP ' + response.statusCode));
-        return;
-      }
-      const total = Number(response.headers['content-length']) || 0;
-      let received = 0;
+      let append = false, initialBytes = 0, total = 0;
+      if (response.statusCode === 206) {
+        const range = String(response.headers['content-range'] || '').match(/^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i);
+        if (!range || Number(range[1]) !== offset || !offset) { response.resume(); reject(new Error('Некорректный диапазон продолжения загрузки.')); return; }
+        append = true; initialBytes = offset; total = range[3] === '*' ? 0 : Number(range[3]);
+      } else if (response.statusCode === 200) {
+        initialBytes = 0; total = Number(response.headers['content-length']) || 0;
+      } else { response.resume(); reject(new Error('Сервер вернул HTTP ' + response.statusCode)); return; }
+      let received = initialBytes;
       response.on('data', chunk => {
         received += chunk.length;
         if (!webContents.isDestroyed()) webContents.send('maps:download-progress', {
           fileName: path.basename(outputPath), received, total,
-          percent: total ? Math.min(100, received / total * 100) : 0
+          percent: total ? Math.min(100, received / total * 100) : 0, resumed: append
         });
       });
-      const output = fs.createWriteStream(outputPath + '.part');
+      const output = fs.createWriteStream(partPath, { flags: append ? 'a' : 'w' });
       pipeline(response, output).then(() => {
-        fs.rmSync(outputPath, { force: true });
-        fs.renameSync(outputPath + '.part', outputPath);
+        const actualBytes = fs.statSync(partPath).size;
+        if (total && actualBytes !== total) throw new Error('Загрузка не завершена: ' + actualBytes + ' из ' + total + ' байт. Повтори для продолжения.');
+        const validation = validateDownloadedMap(partPath);
+        fs.rmSync(outputPath, { force: true }); fs.renameSync(partPath, outputPath);
         if (!webContents.isDestroyed()) webContents.send('maps:download-progress', {
-          fileName: path.basename(outputPath), received, total, percent: 100, complete: true
+          fileName: path.basename(outputPath), received: actualBytes, total: total || actualBytes,
+          percent: 100, complete: true, validated: true
         });
-        resolve({ fileName: path.basename(outputPath), bytes: received });
-      }).catch(error => {
-        try { fs.rmSync(outputPath + '.part', { force: true }); } catch {}
-        reject(error);
-      });
+        resolve({ fileName: path.basename(outputPath), bytes: actualBytes, resumed: append, validation });
+      }).catch(error => reject(new Error('Файл не установлен. ' + String(error.message || error) + ' Частичная загрузка сохранена.')));
     });
     request.setTimeout(120000, () => request.destroy(new Error('Тайм-аут загрузки')));
     request.on('error', reject);
@@ -96,6 +117,7 @@ function requestFile(urlText, outputPath, webContents, redirects = 0) {
 
 ipcMain.handle('maps:start-download', async (event, payload) => {
   const fileName = safeFileName(payload && payload.fileName);
+  if (!['mende-tver.sqlitedb', 'voysko-donskoe-1865.sqlitedb'].includes(fileName)) throw new Error('Разрешена загрузка только поддерживаемых SQLite-карт.');
   const url = String(payload && payload.url || '');
   const folder = path.join(app.getPath('userData'), 'maps');
   fs.mkdirSync(folder, { recursive: true });
