@@ -295,9 +295,10 @@ footer{color:#819184;border-color:#2d4032}
   </div>
   <div class="coin" style="margin:12px 0 14px;border-color:#a98249">
     <div class="nom">Ярославская губерния · карта Менде</div>
-    <span class="tag">156,5 МБ · офлайн SQLite</span><span class="tag">11 958 тайлов</span>
-    <p class="muted">Импортируй файл mende-yaroslavl.sqlitedb. Приложение проверит целостность базы, скопирует её в локальное хранилище и откроет слой поверх спутниковой подложки.</p>
-    <div class="actions"><button class="btn primary" id="importOpenYaroslavlMende" type="button" onclick="importAndOpenYaroslavlMende()">Импортировать и открыть карту</button></div>
+    <span class="tag">164 МБ · офлайн SQLite</span><span class="tag">11 958 тайлов</span>
+    <p class="muted">Скачать базу напрямую из хранилища Архива Копателя на Hugging Face. После проверки SQLite карта сохраняется на компьютере и работает локально.</p>
+    <div class="actions"><button class="btn primary" id="downloadOpenYaroslavlMende" type="button" onclick="downloadAndOpenYaroslavlMende()">Скачать и открыть карту</button><button class="btn" id="importOpenYaroslavlMende" type="button" onclick="importAndOpenYaroslavlMende()">Импортировать файл вручную</button></div>
+    <div class="progress" style="height:9px;border-radius:20px;background:#120e0b;overflow:hidden;margin:8px 0"><div id="yaroslavlMendeDownloadBar" style="height:100%;width:0;background:linear-gradient(90deg,#c69a4d,#f0d58f);transition:width .15s"></div></div>
     <p class="small" id="yaroslavlMendeStatus">Проверка установленной базы…</p>
   </div>
   <div id="historicCatalog" class="coinlist"></div>
@@ -588,6 +589,32 @@ async function installAndOpenDon1865Map(){
   await listStoredMaps();await openDon1865Map();
  }catch(e){status.textContent='Не удалось скачать или открыть карту: '+(e&&e.message?e.message:String(e));}
  finally{if(button)button.disabled=false;}
+}
+async function downloadAndOpenYaroslavlMende(){
+ const status=document.getElementById('yaroslavlMendeStatus');
+ const button=document.getElementById('downloadOpenYaroslavlMende');
+ const bar=document.getElementById('yaroslavlMendeDownloadBar');
+ const url='https://huggingface.co/datasets/Vik123456789777/arhiv-kopatelya-maps/resolve/main/mende-yaroslavl.sqlitedb?download=true';
+ const fileName='mende-yaroslavl.sqlitedb';
+ try{
+  if(!window.ArhivMapsDesktop||typeof window.ArhivMapsDesktop.startDownload!=='function')
+   throw new Error('Автоматическая установка доступна в Windows-приложении.');
+  button.disabled=true;bar.style.width='0%';
+  const current=await window.ArhivMapsDesktop.getYaroslavlMendeStatus();
+  if(current.installed&&current.valid){status.textContent='Карта уже установлена и проверена. Открываем…';await openYaroslavlMendeMap();return;}
+  status.textContent='Подключаемся к хранилищу Архива Копателя…';
+  const stop=window.ArhivMapsDesktop.onProgress(p=>{
+   const pct=Number(p.percent)||0;bar.style.width=pct+'%';
+   status.textContent='Скачано '+(p.received/1048576).toFixed(1)+' МБ'+(p.total?' из '+(p.total/1048576).toFixed(1)+' МБ':'')+' · '+pct.toFixed(0)+'%';
+  });
+  try{await window.ArhivMapsDesktop.startDownload(url,fileName);}finally{stop();}
+  bar.style.width='100%';
+  const installed=await window.ArhivMapsDesktop.getYaroslavlMendeStatus();
+  if(!installed.installed||!installed.valid)throw new Error(installed.error||'Файл загружен, но проверка SQLite не пройдена.');
+  status.textContent='Карта скачана и проверена: '+Number(installed.count).toLocaleString('ru-RU')+' тайлов. Открываем…';
+  await listStoredMaps();await openYaroslavlMendeMap();
+ }catch(e){status.textContent='Не удалось скачать или открыть карту: '+(e?.message||String(e));}
+ finally{button.disabled=false;}
 }
 async function importAndOpenYaroslavlMende(){
  const status=document.getElementById('yaroslavlMendeStatus');
