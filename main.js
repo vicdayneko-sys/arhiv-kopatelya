@@ -436,7 +436,7 @@ ipcMain.handle('mende:get-status', async () => {
     const stats = db.prepare('SELECT COUNT(*) AS count, MIN(z) AS minZoom, MAX(z) AS maxZoom, MIN(x) AS minX, MAX(x) AS maxX, MIN(y) AS minY, MAX(y) AS maxY FROM tiles').get();
     const integrity = db.prepare('PRAGMA quick_check').get();
     const valid = integrity?.quick_check === 'ok' && Number(stats.count) > 0;
-    return { installed: true, valid, integrity: integrity?.quick_check || 'ошибка', bytes: fs.statSync(file).size, file, ...stats, subdomains };
+    return { installed: true, valid, integrity: integrity?.quick_check || 'ошибка', bytes: fs.statSync(file).size, file, ...stats };
   } catch (error) {
     return { installed: true, valid: false, file, reason: String(error && error.message || error) };
   } finally {
