@@ -152,7 +152,7 @@ function requestFile(urlText, outputPath, webContents, redirects = 0) {
 
 ipcMain.handle('maps:start-download', async (event, payload) => {
   const fileName = safeFileName(payload && payload.fileName);
-  if (!['mende-tver.sqlitedb', 'voysko-donskoe-1865.sqlitedb'].includes(fileName)) throw new Error('Разрешена загрузка только поддерживаемых SQLite-карт.');
+  if (!['mende-tver.sqlitedb', 'voysko-donskoe-1865.sqlitedb', 'mende-yaroslavl.sqlitedb'].includes(fileName)) throw new Error('Разрешена загрузка только поддерживаемых SQLite-карт.');
   const url = String(payload && payload.url || '');
   const folder = path.join(app.getPath('userData'), 'maps');
   fs.mkdirSync(folder, { recursive: true });
@@ -566,7 +566,7 @@ app.whenReady().then(() => {
       if (![z, x, y].every(Number.isInteger) || z < 9 || z > 13 || x < 0 || y < 0) return new Response('', { status: 404 });
       const db = getYaroslavlMendeDb();
       if (!db) return new Response('Yaroslavl Mende database is not installed', { status: 404 });
-      const row = db.prepare('SELECT image FROM tiles WHERE x=? AND y=? AND z=? ORDER BY s LIMIT 1').get(x, y, 17 - z);
+      const row = db.prepare('SELECT image FROM tiles WHERE x=? AND y=? AND z=? ORDER BY rowid LIMIT 1').get(x, y, 17 - z);
       if (!row || !row.image) return new Response('Yaroslavl Mende tile not found', { status: 404 });
       const image = Buffer.from(row.image);
       if (image.length < 4 || image[0] !== 0xff || image[1] !== 0xd8) return new Response('Yaroslavl Mende tile is invalid', { status: 500 });
