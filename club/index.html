@@ -1106,7 +1106,7 @@ async function openTverHistoricMap(){
    const dbStatus=await window.ArhivMapsDesktop.getMendeStatus();
    if(!dbStatus.installed)throw new Error('База Менде не установлена. Сначала скачай файл mende-tver.sqlitedb.');
    if(!dbStatus.valid)throw new Error('База Менде повреждена или не распознана: '+(dbStatus.reason||'неизвестная структура'));
-   status.textContent='База найдена: '+Number(dbStatus.count).toLocaleString('ru-RU')+' тайлов; уровни SQLite '+dbStatus.minZoom+'–'+dbStatus.maxZoom+'; s='+dbStatus.subdomains.join(', ')+'. Подключаем слой…';
+   status.textContent='База найдена: '+Number(dbStatus.count).toLocaleString('ru-RU')+' тайлов; уровни SQLite '+dbStatus.minZoom+'–'+dbStatus.maxZoom+'. Подключаем слой…';
   }
   const sourceId='tver-mende-1853-source',layerId='tver-mende-1853-layer';
   status.textContent='Добавляем тайлы карты Менде…';
