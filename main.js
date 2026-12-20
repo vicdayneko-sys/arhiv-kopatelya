@@ -3,6 +3,7 @@ const { app, BrowserWindow, shell, ipcMain, protocol, dialog, net } = require('e
 const { DatabaseSync } = require('node:sqlite');
 protocol.registerSchemesAsPrivileged([
   { scheme: 'mende', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
+  { scheme: 'mendeyar', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
   { scheme: 'don1865', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
 ]);
 const path = require('path');
@@ -20,6 +21,8 @@ let mendeDb = null;
 let mendeDbPath = '';
 let don1865Db = null;
 let don1865DbPath = '';
+let yaroslavlMendeDb = null;
+let yaroslavlMendeDbPath = '';
 function getDon1865Db() {
   const file = path.join(app.getPath('userData'), 'maps', 'voysko-donskoe-1865.sqlitedb');
   if (!fs.existsSync(file)) return null;
@@ -39,6 +42,17 @@ function getMendeDb() {
     mendeDbPath = file;
   }
   return mendeDb;
+}
+
+function getYaroslavlMendeDb() {
+  const file = path.join(app.getPath('userData'), 'maps', 'mende-yaroslavl.sqlitedb');
+  if (!fs.existsSync(file)) return null;
+  if (!yaroslavlMendeDb || yaroslavlMendeDbPath !== file) {
+    try { if (yaroslavlMendeDb) yaroslavlMendeDb.close(); } catch {}
+    yaroslavlMendeDb = new DatabaseSync(file, { readOnly: true });
+    yaroslavlMendeDbPath = file;
+  }
+  return yaroslavlMendeDb;
 }
 
 function safeFileName(name) {
@@ -176,6 +190,49 @@ ipcMain.handle('maps:import-don1865', async () => {
   } finally { try { if (check) check.close(); } catch {} }
 });
 
+ipcMain.handle('maps:import-yaroslavl-mende', async () => {
+  const result = await dialog.showOpenDialog({
+    title: 'Выбери SQLite-базу карты Менде — Ярославская губерния',
+    properties: ['openFile'],
+    filters: [{ name: 'SQLite database', extensions: ['sqlitedb', 'sqlite', 'db'] }]
+  });
+  if (result.canceled || !result.filePaths[0]) return { canceled: true };
+  const source = result.filePaths[0];
+  let check;
+  try {
+    check = new DatabaseSync(source, { readOnly: true });
+    if (!check.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='tiles'").get()) throw new Error('В выбранном файле отсутствует таблица tiles.');
+    const columns = check.prepare('PRAGMA table_info(tiles)').all().map(row => row.name);
+    if (!['x', 'y', 'z', 'image'].every(name => columns.includes(name))) throw new Error('В таблице tiles отсутствуют необходимые поля x, y, z или image.');
+    const stats = check.prepare('SELECT COUNT(*) AS count, MIN(z) AS minZoom, MAX(z) AS maxZoom FROM tiles').get();
+    if (!Number(stats.count)) throw new Error('В базе нет тайлов.');
+    const integrity = check.prepare('PRAGMA quick_check').get();
+    if (integrity?.quick_check !== 'ok') throw new Error('Проверка целостности SQLite не пройдена.');
+    const sample = check.prepare('SELECT image FROM tiles WHERE image IS NOT NULL LIMIT 1').get();
+    const bytes = sample?.image ? Buffer.from(sample.image) : Buffer.alloc(0);
+    if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error('Образец тайла не является JPEG.');
+    check.close(); check = null;
+    const folder = path.join(app.getPath('userData'), 'maps');
+    fs.mkdirSync(folder, { recursive: true });
+    const target = path.join(folder, 'mende-yaroslavl.sqlitedb');
+    try { if (yaroslavlMendeDb) yaroslavlMendeDb.close(); } catch {}
+    yaroslavlMendeDb = null; yaroslavlMendeDbPath = '';
+    fs.copyFileSync(source, target);
+    return { installed: true, fileName: path.basename(target), bytes: fs.statSync(target).size, ...stats };
+  } finally { try { if (check) check.close(); } catch {} }
+});
+
+ipcMain.handle('maps:yaroslavl-mende-status', async () => {
+  const file = path.join(app.getPath('userData'), 'maps', 'mende-yaroslavl.sqlitedb');
+  try {
+    const db = getYaroslavlMendeDb();
+    if (!db) return { installed: false, file };
+    const stats = db.prepare('SELECT COUNT(*) AS count, MIN(z) AS minZoom, MAX(z) AS maxZoom, MIN(x) AS minX, MAX(x) AS maxX, MIN(y) AS minY, MAX(y) AS maxY FROM tiles').get();
+    const integrity = db.prepare('PRAGMA quick_check').get();
+    return { installed: true, valid: integrity?.quick_check === 'ok' && Number(stats.count) > 0, integrity: integrity?.quick_check || 'ошибка', bytes: fs.statSync(file).size, file, ...stats };
+  } catch (error) { return { installed: true, valid: false, file, error: String(error && error.message || error) }; }
+});
+
 ipcMain.handle('maps:don1865-status', async () => {
   const file = path.join(app.getPath('userData'), 'maps', 'voysko-donskoe-1865.sqlitedb');
   try {
@@ -188,12 +245,15 @@ ipcMain.handle('maps:don1865-status', async () => {
 });
 
 ipcMain.handle('maps:delete', async (_event, fileName) => {
-  const allowed = new Set(['mende-tver.sqlitedb', 'voysko-donskoe-1865.sqlitedb']);
+  const allowed = new Set(['mende-tver.sqlitedb', 'voysko-donskoe-1865.sqlitedb', 'mende-yaroslavl.sqlitedb']);
   if (!allowed.has(String(fileName))) throw new Error('Удаление этого файла запрещено.');
   const target = path.join(app.getPath('userData'), 'maps', fileName);
   if (fileName === 'mende-tver.sqlitedb') {
     try { if (mendeDb) mendeDb.close(); } catch {}
     mendeDb = null; mendeDbPath = '';
+  } else if (fileName === 'mende-yaroslavl.sqlitedb') {
+    try { if (yaroslavlMendeDb) yaroslavlMendeDb.close(); } catch {}
+    yaroslavlMendeDb = null; yaroslavlMendeDbPath = '';
   } else {
     try { if (don1865Db) don1865Db.close(); } catch {}
     don1865Db = null; don1865DbPath = '';
@@ -494,6 +554,26 @@ app.whenReady().then(() => {
     } catch (error) {
       console.error('[Don1865] Tile handler failed:', error);
       return new Response('Don map tile handler failed', { status: 500 });
+    }
+  });
+  protocol.handle('mendeyar', async request => {
+    try {
+      const url = new URL(request.url);
+      if (url.hostname !== 'tiles') return new Response('', { status: 404 });
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (parts.length !== 3) return new Response('', { status: 404 });
+      const z = Number(parts[0]), x = Number(parts[1]), y = Number(parts[2].replace(/\.jpg$/i, ''));
+      if (![z, x, y].every(Number.isInteger) || z < 9 || z > 13 || x < 0 || y < 0) return new Response('', { status: 404 });
+      const db = getYaroslavlMendeDb();
+      if (!db) return new Response('Yaroslavl Mende database is not installed', { status: 404 });
+      const row = db.prepare('SELECT image FROM tiles WHERE x=? AND y=? AND z=? ORDER BY s LIMIT 1').get(x, y, 17 - z);
+      if (!row || !row.image) return new Response('Yaroslavl Mende tile not found', { status: 404 });
+      const image = Buffer.from(row.image);
+      if (image.length < 4 || image[0] !== 0xff || image[1] !== 0xd8) return new Response('Yaroslavl Mende tile is invalid', { status: 500 });
+      return new Response(image, { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' } });
+    } catch (error) {
+      console.error('[YaroslavlMende] Tile handler failed:', error);
+      return new Response('Yaroslavl Mende tile handler failed', { status: 500 });
     }
   });
   protocol.handle('mende', async request => {
