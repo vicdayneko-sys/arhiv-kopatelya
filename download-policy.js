@@ -1,4 +1,5 @@
 'use strict';
+const { URL } = require('node:url');
 const TRUSTED_SUFFIXES = Object.freeze([
   'github.com',
   'githubusercontent.com',
