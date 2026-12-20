@@ -69,7 +69,7 @@ function requestFile(urlText, outputPath, webContents, redirects = 0) {
   return new Promise((resolve, reject) => {
     let url;
     try { url = new URL(urlText); } catch { reject(new Error('Некорректная ссылка')); return; }
-    if (url.protocol !== 'https:' || ![...allowedHosts].some(h => url.hostname === h || url.hostname.endsWith('.' + h))) {
+    if (!isAllowedDownloadUrl(url.toString())) {
       reject(new Error('Источник файла не входит в список разрешённых')); return;
     }
     if (redirects > 6) { reject(new Error('Слишком много перенаправлений')); return; }
