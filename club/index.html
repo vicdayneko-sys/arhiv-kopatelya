@@ -293,6 +293,13 @@ footer{color:#819184;border-color:#2d4032}
     <p class="small" id="don1865LayerStatus">Проверка установленной базы…</p>
     <div class="progress" style="height:9px;border-radius:20px;background:#120e0b;overflow:hidden;margin:8px 0"><div id="don1865DownloadBar" style="height:100%;width:0;background:linear-gradient(90deg,#c69a4d,#f0d58f);transition:width .15s"></div></div>
   </div>
+  <div class="coin" style="margin:12px 0 14px;border-color:#a98249">
+    <div class="nom">Ярославская губерния · карта Менде</div>
+    <span class="tag">156,5 МБ · офлайн SQLite</span><span class="tag">11 958 тайлов</span>
+    <p class="muted">Импортируй файл mende-yaroslavl.sqlitedb. Приложение проверит целостность базы, скопирует её в локальное хранилище и откроет слой поверх спутниковой подложки.</p>
+    <div class="actions"><button class="btn primary" id="importOpenYaroslavlMende" type="button" onclick="importAndOpenYaroslavlMende()">Импортировать и открыть карту</button></div>
+    <p class="small" id="yaroslavlMendeStatus">Проверка установленной базы…</p>
+  </div>
   <div id="historicCatalog" class="coinlist"></div>
 </div>
 <div class="card" style="margin-top:13px">
@@ -582,6 +589,43 @@ async function installAndOpenDon1865Map(){
  }catch(e){status.textContent='Не удалось скачать или открыть карту: '+(e&&e.message?e.message:String(e));}
  finally{if(button)button.disabled=false;}
 }
+async function importAndOpenYaroslavlMende(){
+ const status=document.getElementById('yaroslavlMendeStatus');
+ const button=document.getElementById('importOpenYaroslavlMende');
+ try{
+  if(!window.ArhivMapsDesktop?.importYaroslavlMende)throw new Error('Импорт SQLite-карт доступен в Windows-приложении.');
+  button.disabled=true;
+  const current=await window.ArhivMapsDesktop.getYaroslavlMendeStatus();
+  if(current.installed&&current.valid){status.textContent='Карта уже установлена и проверена. Открываем…';await openYaroslavlMendeMap();return;}
+  status.textContent='Выбери файл mende-yaroslavl.sqlitedb в окне Windows.';
+  const result=await window.ArhivMapsDesktop.importYaroslavlMende();
+  if(result.canceled){status.textContent='Импорт отменён.';return;}
+  if(!result.installed)throw new Error('Файл не был установлен.');
+  status.textContent='База проверена: '+Number(result.count).toLocaleString('ru-RU')+' тайлов. Открываем карту…';
+  await listStoredMaps();await openYaroslavlMendeMap();
+ }catch(e){status.textContent='Не удалось импортировать карту: '+(e?.message||String(e));}
+ finally{button.disabled=false;}
+}
+async function openYaroslavlMendeMap(){
+ const status=document.getElementById('yaroslavlMendeStatus');
+ try{
+  if(!window.ArhivMapsDesktop?.getYaroslavlMendeStatus)throw new Error('Эта карта поддерживается в Windows-приложении.');
+  openTab('maps');if(!mapInstance)initModernMap();
+  if(!historicLoaded)await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(()=>{n++;if(historicLoaded){clearInterval(timer);resolve();}else if(n>120){clearInterval(timer);reject(new Error('Спутниковая подложка не загрузилась за 30 секунд.'));}},250);});
+  if(!mapInstance||!mapInstance.isStyleLoaded())await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(()=>{n++;if(mapInstance&&mapInstance.isStyleLoaded()){clearInterval(timer);resolve();}else if(n>80){clearInterval(timer);reject(new Error('Стиль карты ещё не готов.'));}},250);});
+  const state=await window.ArhivMapsDesktop.getYaroslavlMendeStatus();
+  if(!state.installed||!state.valid)throw new Error(state.error||'База Ярославской карты не установлена или повреждена.');
+  const sourceId='yaroslavl-mende-source',layerId='yaroslavl-mende-layer';
+  if(mapInstance.getLayer(layerId))mapInstance.removeLayer(layerId);if(mapInstance.getSource(sourceId))mapInstance.removeSource(sourceId);
+  mapInstance.addSource(sourceId,{type:'raster',tiles:['mendeyar://tiles/{z}/{x}/{y}.jpg'],tileSize:256,minzoom:9,maxzoom:13,scheme:'xyz',attribution:'Карта Менде · Ярославская губерния. Географическую привязку необходимо визуально проверить.'});
+  const layers=mapInstance.getStyle().layers||[];
+  const firstOverlay=layers.find(l=>l.type==='symbol'||(l.type==='line'&&/(road|transport|highway|rail|bridge|tunnel|ferry)/i.test(l.id)));
+  mapInstance.addLayer({id:layerId,type:'raster',source:sourceId,paint:{'raster-opacity':(Number(document.getElementById('overlayOpacity')?.value??55)||0)/100}},firstOverlay?firstOverlay.id:undefined);
+  mapInstance.fitBounds([[37.265625,56.559482],[41.484375,59.175929]],{padding:35,duration:900});
+  status.textContent='Карта Менде · Ярославская губерния открыта из локальной базы · '+Number(state.count).toLocaleString('ru-RU')+' тайлов.';
+  document.getElementById('mapStatus').textContent='Открыта карта Менде · Ярославская губерния. Тайлы читаются с диска.';
+ }catch(e){status.textContent='Ошибка Ярославской карты Менде: '+(e?.message||String(e));}
+}
 async function openDon1865Map(){
  const status=document.getElementById('don1865LayerStatus');
  try{
@@ -638,6 +682,11 @@ async function listStoredMaps(){
     const size=state.bytes?(state.bytes/1048576).toFixed(1)+' МБ · ':'';
     rows.push({kind:'native',id:'mende-tver-1853',file:'mende-tver.sqlitedb',name:'Карта Менде · Тверская губерния, 1853',valid:Boolean(state.valid),size:state.valid?size+Number(state.count||0).toLocaleString('ru-RU')+' тайлов · SQLite '+(state.integrity||'проверена'):('Проверка не пройдена · '+(state.reason||'ошибка SQLite'))});
    }
+   if(installed.includes('mende-yaroslavl.sqlitedb')){
+    const state=await window.ArhivMapsDesktop.getYaroslavlMendeStatus();
+    const size=state.bytes?(state.bytes/1048576).toFixed(1)+' МБ · ':'';
+    rows.push({kind:'native',id:'mende-yaroslavl',file:'mende-yaroslavl.sqlitedb',name:'Карта Менде · Ярославская губерния',valid:Boolean(state.valid),size:state.valid?size+Number(state.count||0).toLocaleString('ru-RU')+' тайлов · SQLite '+(state.integrity||'проверена'):('Проверка не пройдена · '+(state.error||'ошибка SQLite'))});
+   }
    if(installed.includes('voysko-donskoe-1865.sqlitedb')){
     const state=await window.ArhivMapsDesktop.getDon1865Status();
     const size=state.bytes?(state.bytes/1048576).toFixed(1)+' МБ · ':'';
@@ -651,7 +700,7 @@ async function listStoredMaps(){
  host.innerHTML=rows.map(m=>{
   if(m.kind==='notice')return '<div class="actions"><span>'+esc(m.name)+' · '+esc(m.size)+'</span></div>';
   if(m.kind==='native'){
-   const action=m.id==='mende-tver-1853'?'openTverHistoricMap()':'openDon1865Map()';
+   const action=m.id==='mende-tver-1853'?'openTverHistoricMap()':(m.id==='mende-yaroslavl'?'openYaroslavlMendeMap()':'openDon1865Map()');
    return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span>'+(m.valid?'<button class="btn" type="button" onclick="'+action+'">Открыть на карте</button>':'<span class="tag">Требуется переустановка</span>')+(window.ArhivMapsDesktop?'<button class="btn danger" type="button" onclick="deleteNativeMap(\''+esc(m.file)+'\')">Удалить файл</button>':(window.ArhivMapsAndroid&&m.file?'<button class="btn danger" type="button" onclick="deleteAndroidMap(\''+esc(m.file)+'\')">Удалить файл</button>':''))+'</div>';
   }
   return '<div class="actions"><span><b>'+esc(m.name)+'</b><br><small>'+esc(m.size)+'</small></span><button class="btn" type="button" onclick="openStoredMap(\''+esc(m.id)+'\')">Открыть на карте</button><button class="btn" type="button" onclick="deleteStoredMap(\''+esc(m.id)+'\')">Удалить</button></div>';
@@ -677,12 +726,12 @@ async function openStoredMap(id){
 async function deleteStoredMap(id){try{const db=await openMapsDB();const tx=db.transaction('maps','readwrite');tx.objectStore('maps').delete(id);tx.oncomplete=()=>listStoredMaps();}catch(e){alert('Не удалось удалить лист.');}}
 async function deleteNativeMap(fileName){
  if(!window.ArhivMapsDesktop?.deleteMap){alert('Удаление SQLite-файлов доступно в установленной версии приложения.');return;}
- const title=fileName==='mende-tver.sqlitedb'?'карту Менде':'карту Войска Донского';
+ const title=fileName==='mende-tver.sqlitedb'?'карту Менде':(fileName==='mende-yaroslavl.sqlitedb'?'карту Менде — Ярославскую губернию':'карту Войска Донского');
  if(!confirm('Удалить '+title+' с устройства? Файл придётся скачивать заново.'))return;
  try{
   await window.ArhivMapsDesktop.deleteMap(fileName);
-  const layerId=fileName==='mende-tver.sqlitedb'?'tver-mende-1853-layer':'don1865-local-layer';
-  const sourceId=fileName==='mende-tver.sqlitedb'?'tver-mende-1853-source':'don1865-local-source';
+  const layerId=fileName==='mende-tver.sqlitedb'?'tver-mende-1853-layer':(fileName==='mende-yaroslavl.sqlitedb'?'yaroslavl-mende-layer':'don1865-local-layer');
+  const sourceId=fileName==='mende-tver.sqlitedb'?'tver-mende-1853-source':(fileName==='mende-yaroslavl.sqlitedb'?'yaroslavl-mende-source':'don1865-local-source');
   if(mapInstance?.getLayer(layerId))mapInstance.removeLayer(layerId);
   if(mapInstance?.getSource(sourceId))mapInstance.removeSource(sourceId);
   await listStoredMaps();
