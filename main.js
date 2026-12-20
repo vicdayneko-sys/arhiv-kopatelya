@@ -481,7 +481,7 @@ app.whenReady().then(() => {
       if (url.hostname !== 'tiles') return new Response('', { status: 404 });
       const parts = url.pathname.split('/').filter(Boolean);
       if (parts.length !== 3) return new Response('', { status: 404 });
-      const z = Number(parts[0]), x = Number(parts[1]), y = Number(parts[2].replace(/\\.jpg$/i, ''));
+      const z = Number(parts[0]), x = Number(parts[1]), y = Number(parts[2].replace(/\.jpg$/i, ''));
       if (![z, x, y].every(Number.isInteger) || z < 5 || z > 10 || x < 0 || y < 0) return new Response('', { status: 404 });
       const db = getDon1865Db();
       if (!db) return new Response('Don map database is not installed', { status: 404 });
