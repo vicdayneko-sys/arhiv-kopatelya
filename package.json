@@ -1,13 +1,14 @@
 {
   "name": "arhiv-kopatelya",
-  "version": "2.5.8",
+  "version": "2.5.9",
   "description": "Архив Копателя — исторические карты, рельеф и анализ местности",
   "main": "main.js",
   "author": "Arhiv Kopatelya",
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --publish never"
+    "dist": "electron-builder --win nsis --publish never",
+    "test": "node --test"
   },
   "devDependencies": {
     "electron": "^37.2.0",
@@ -25,7 +26,8 @@
       "club/**/*",
       "maps/**/*",
       "icon.svg",
-      "package.json"
+      "package.json",
+      "download-policy.js"
     ],
     "win": {
       "target": [
