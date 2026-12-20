@@ -8,6 +8,7 @@ protocol.registerSchemesAsPrivileged([
 const path = require('path');
 const fs = require('fs');
 const { pipeline } = require('stream/promises');
+const { isAllowedDownloadUrl, resolveAllowedRedirect } = require('./download-policy');
 
 const allowedHosts = new Set([
   'github.com', 'objects.githubusercontent.com',
@@ -84,10 +85,10 @@ function requestFile(urlText, outputPath, webContents, redirects = 0) {
     let redirectCount = redirects;
     request.on('redirect', (statusCode, method, redirectUrl) => {
       let nextUrl;
-      try { nextUrl = new URL(redirectUrl, url); } catch {
+      try { nextUrl = resolveAllowedRedirect(redirectUrl, url); } catch {
         request.abort(); reject(new Error('Сервер вернул некорректный адрес перенаправления.')); return;
       }
-      const allowed = nextUrl.protocol === 'https:' && [...allowedHosts].some(h => nextUrl.hostname === h || nextUrl.hostname.endsWith('.' + h));
+      const allowed = isAllowedDownloadUrl(nextUrl.toString());
       if (!allowed) {
         request.abort(); reject(new Error('Перенаправление на неразрешённый HTTPS-хост запрещено: ' + nextUrl.hostname)); return;
       }
