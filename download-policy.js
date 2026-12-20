@@ -12,7 +12,7 @@ function isAllowedDownloadUrl(value) {
   catch { return false; }
   if (url.protocol !== 'https:' || url.username || url.password) return false;
   if (url.port && url.port !== '443') return false;
-  const host = url.hostname.toLowerCase().replace(/\\.$/, '');
+  const host = url.hostname.toLowerCase().replace(/\.$/, '');
   return TRUSTED_SUFFIXES.some(domain => host === domain || host.endsWith('.' + domain));
 }
 
