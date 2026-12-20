@@ -80,16 +80,23 @@ function requestFile(urlText, outputPath, webContents, redirects = 0) {
       url: url.toString(),
       method: 'GET',
       headers: offset ? { Range: 'bytes=' + offset + '-' } : {},
-      redirect: 'manual'
+    });
+    let redirectCount = redirects;
+    request.on('redirect', (statusCode, method, redirectUrl) => {
+      let nextUrl;
+      try { nextUrl = new URL(redirectUrl, url); } catch {
+        request.abort(); reject(new Error('Сервер вернул некорректный адрес перенаправления.')); return;
+      }
+      const allowed = nextUrl.protocol === 'https:' && [...allowedHosts].some(h => nextUrl.hostname === h || nextUrl.hostname.endsWith('.' + h));
+      if (!allowed) {
+        request.abort(); reject(new Error('Перенаправление на неразрешённый HTTPS-хост запрещено: ' + nextUrl.hostname)); return;
+      }
+      if (++redirectCount > 6) {
+        request.abort(); reject(new Error('Слишком много перенаправлений')); return;
+      }
+      request.followRedirect();
     });
     request.on('response', response => {
-      if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
-        const rawLocation = response.headers.location;
-        const location = Array.isArray(rawLocation) ? rawLocation[0] : rawLocation;
-        response.resume();
-        if (!location) { reject(new Error('Пустое перенаправление')); return; }
-        requestFile(new URL(location, url).toString(), outputPath, webContents, redirects + 1).then(resolve, reject); return;
-      }
       const rawRange = response.headers['content-range'];
       const contentRange = Array.isArray(rawRange) ? rawRange[0] : rawRange;
       const rawLength = response.headers['content-length'];
