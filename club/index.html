@@ -1365,10 +1365,10 @@ document.getElementById('opacityValue').textContent=opacityControl.value+'%';
 opacityControl.addEventListener('input',function(){
   document.getElementById('opacityValue').textContent=this.value+'%';
   try{localStorage.setItem('archivKopatelya.overlayOpacity',this.value);}catch(e){}
-  if(mapInstance&&mapInstance.getLayer('historic-raster'))mapInstance.setPaintProperty('historic-raster','raster-opacity',Number(this.value)/100);if(mapInstance&&mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setPaintProperty('tver-mende-1853-layer','raster-opacity',Number(this.value)/100);if(mapInstance&&mapInstance.getLayer('don1865-local-layer'))mapInstance.setPaintProperty('don1865-local-layer','raster-opacity',Number(this.value)/100);
+  if(mapInstance&&mapInstance.getLayer('historic-raster'))mapInstance.setPaintProperty('historic-raster','raster-opacity',Number(this.value)/100);if(mapInstance&&mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setPaintProperty('tver-mende-1853-layer','raster-opacity',Number(this.value)/100);if(mapInstance&&mapInstance.getLayer('don1865-local-layer'))mapInstance.setPaintProperty('don1865-local-layer','raster-opacity',Number(this.value)/100);if(mapInstance&&mapInstance.getLayer('yaroslavl-mende-layer'))mapInstance.setPaintProperty('yaroslavl-mende-layer','raster-opacity',Number(this.value)/100);
 });
 document.getElementById('removeOverlay').addEventListener('click',function(){
-  if(mapInstance){if(mapInstance.getLayer('historic-raster'))mapInstance.removeLayer('historic-raster');if(mapInstance.getSource('historic-image'))mapInstance.removeSource('historic-image');if(mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setLayoutProperty('tver-mende-1853-layer','visibility','none');}
+  if(mapInstance){if(mapInstance.getLayer('historic-raster'))mapInstance.removeLayer('historic-raster');if(mapInstance.getSource('historic-image'))mapInstance.removeSource('historic-image');if(mapInstance.getLayer('tver-mende-1853-layer'))mapInstance.setLayoutProperty('tver-mende-1853-layer','visibility','none');if(mapInstance.getLayer('don1865-local-layer'))mapInstance.setLayoutProperty('don1865-local-layer','visibility','none');if(mapInstance.getLayer('yaroslavl-mende-layer'))mapInstance.setLayoutProperty('yaroslavl-mende-layer','visibility','none');}
   activeHistoricMap=null;document.getElementById('mapStatus').textContent='Исторический слой скрыт.';
 });
 renderHistoricCatalog();
