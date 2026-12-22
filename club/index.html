@@ -142,7 +142,7 @@ footer{color:#819184;border-color:#2d4032}
 <body>
 <header><div class="shell head"><div class="brand"><div class="logo">⌖</div><div><b>АРХИВ КОПАТЕЛЯ</b><small>ИСТОРИЧЕСКИЕ КАРТЫ · НАВИГАЦИЯ</small></div></div><span class="small">Версия для iPhone, iPad и компьютера</span></div></header>
 <main class="shell">
-<section class="hero"><div class="eyebrow">КАРТОГРАФИЧЕСКАЯ СИСТЕМА</div><h1>Архив Копателя</h1><p>Исторические карты, навигация, рельеф и инструменты исследования местности.</p><div class="notice"><b>Важно:</b> пока это демонстрационный режим. Записи журнала хранятся только в этом браузере на этом устройстве. Вход по приглашениям и синхронизация появятся после подключения защищённого сервера. Не добавляй сюда точные координаты ценных находок.</div></section>
+<section class="hero"><div class="eyebrow">КАРТОГРАФИЧЕСКАЯ СИСТЕМА</div><h1>Архив Копателя</h1><p>Исторические карты, навигация, рельеф и инструменты исследования местности.</p><div class="notice"><b>Важно:</b> личные находки доступны после входа в аккаунт и хранятся в защищённой базе. Не добавляй точные координаты ценных находок.</div></section>
 <nav class="nav" aria-label="Разделы"><button class="active" data-tab="home">Главная</button><button data-tab="maps">Исторические карты</button><button data-tab="analysis">ИИ-анализ карт</button><button data-tab="catalog">Каталог монет</button><button data-tab="journal">Журнал находок</button></nav>
 <section class="section active" id="home">
 <div class="grid3">
@@ -349,7 +349,18 @@ footer{color:#819184;border-color:#2d4032}
 </div>
 </section>
 <section class="section" id="journal">
-<div class="panel"><h2>Журнал находок</h2><p class="sub">Демо-журнал сохраняет записи в локальном хранилище браузера. На другом устройстве они не появятся.</p>
+<div class="panel" id="authPanel">
+<h2>Аккаунт Архива</h2>
+<p class="sub">Войди или создай аккаунт, чтобы хранить личные находки и открывать их на других устройствах.</p>
+<div id="authSignedOut">
+<div class="grid"><div class="field"><label for="authEmail">Электронная почта</label><input id="authEmail" type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"></div><div class="field"><label for="authPassword">Пароль</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Не менее 8 символов"></div></div>
+<div class="row"><button id="authSignIn" type="button">Войти</button><button id="authSignUp" type="button">Создать аккаунт</button><button id="authReset" type="button" class="secondary">Забыли пароль?</button></div>
+</div>
+<div id="authSignedIn" hidden><p id="authIdentity" class="sub"></p><button id="authSignOut" type="button" class="danger">Выйти</button></div>
+<p id="authStatus" class="notice" role="status" aria-live="polite">Проверяем подключение…</p>
+<div id="authRecovery" hidden><div class="field"><label for="authNewPassword">Новый пароль</label><input id="authNewPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password"></div><button id="authSavePassword" type="button">Сохранить новый пароль</button></div>
+</div>
+<div class="panel"><h2>Журнал находок</h2><p class="sub">Записи сохраняются в аккаунте и синхронизируются между устройствами.</p>
 <form id="entryForm">
 <div class="grid"><div class="field"><label for="entryTitle">Название находки *</label><input id="entryTitle" maxlength="120" placeholder="Например, 3 копейки 1927 года" required></div><div class="field"><label for="entryDate">Дата находки</label><input id="entryDate" type="date"></div></div>
 <div class="field"><label for="entryPlace">Место (без точных координат)</label><input id="entryPlace" maxlength="120" placeholder="Например, Тверская область"></div>
@@ -362,6 +373,7 @@ footer{color:#819184;border-color:#2d4032}
 <footer><div class="shell">© 2026 Архив Копателя · <a href="../">Публичный сайт приложения</a></div></footer>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
 <script src="./mende-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const tabs=[...document.querySelectorAll('[data-tab]')];
@@ -1374,11 +1386,113 @@ document.getElementById('removeOverlay').addEventListener('click',function(){
 renderHistoricCatalog();
 listStoredMaps();
 
-const storageKey='arhiv-kopatelya-demo-finds-v1';
-function getEntries(){try{return JSON.parse(localStorage.getItem(storageKey)||'[]')}catch{return []}}
-function renderEntries(){const list=document.getElementById('entryList'),items=getEntries();list.replaceChildren();if(!items.length){list.className='empty';list.textContent='Пока записей нет.';return;}list.className='';items.forEach(item=>{const card=document.createElement('article');card.className='entry';const h=document.createElement('h3');h.textContent=item.title;const meta=document.createElement('p');meta.textContent=[item.date,item.place].filter(Boolean).join(' · ')||'Дата и место не указаны';const note=document.createElement('p');note.textContent=item.note||'Без заметок';const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Удалить';del.addEventListener('click',()=>{localStorage.setItem(storageKey,JSON.stringify(getEntries().filter(x=>x.id!==item.id)));renderEntries()});card.append(h,meta,note,del);list.append(card);});}
-document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();const items=getEntries();items.unshift({id:Date.now(),title:document.getElementById('entryTitle').value.trim(),date:document.getElementById('entryDate').value,place:document.getElementById('entryPlace').value.trim(),note:document.getElementById('entryNote').value.trim()});localStorage.setItem(storageKey,JSON.stringify(items));e.target.reset();renderEntries();});
-document.getElementById('exportEntries').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(getEntries(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='arhiv-kopatelya-nahodki.json';a.click();URL.revokeObjectURL(url);});
+// Supabase: публичный ключ предназначен для клиентского приложения; доступ защищён RLS.
+const SUPABASE_URL='https://cbkopluuqjwpjssrxdpp.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_0pA0Ja5jK4iy6vcFwP5ZZQ_NgsqmrSk';
+const supabaseClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let currentUser=null;
+let currentEntries=[];
+const authStatus=document.getElementById('authStatus');
+const entryForm=document.getElementById('entryForm');
+function setAuthStatus(message,isError=false){authStatus.textContent=message;authStatus.style.borderColor=isError?'#a65b4c':'';authStatus.style.color=isError?'#ffd4c9':'';}
+function updateAuthUI(){
+ const signedIn=!!currentUser;
+ document.getElementById('authSignedOut').hidden=signedIn;
+ document.getElementById('authSignedIn').hidden=!signedIn;
+ document.getElementById('authIdentity').textContent=signedIn?'Выполнен вход: '+currentUser.email:'';
+ entryForm.querySelectorAll('input,textarea,button').forEach(el=>el.disabled=!signedIn);
+ document.getElementById('exportEntries').disabled=!signedIn;
+}
+async function loadCloudEntries(){
+ if(!currentUser){currentEntries=[];renderEntries();return;}
+ const {data,error}=await supabaseClient.from('finds').select('id,title,description,location,found_at,created_at').order('created_at',{ascending:false});
+ if(error){setAuthStatus('Не удалось загрузить находки: '+error.message,true);return;}
+ currentEntries=(data||[]).map(row=>({id:row.id,title:row.title,note:row.description||'',place:row.location||'',date:row.found_at||''}));
+ renderEntries();
+}
+function renderEntries(){
+ const list=document.getElementById('entryList');list.replaceChildren();
+ if(!currentUser){list.className='empty';list.textContent='Войди в аккаунт, чтобы увидеть свои записи.';return;}
+ if(!currentEntries.length){list.className='empty';list.textContent='Пока записей нет.';return;}
+ list.className='';
+ currentEntries.forEach(item=>{
+  const card=document.createElement('article');card.className='entry';
+  const h=document.createElement('h3');h.textContent=item.title;
+  const meta=document.createElement('p');meta.textContent=[item.date,item.place].filter(Boolean).join(' · ')||'Дата и место не указаны';
+  const note=document.createElement('p');note.textContent=item.note||'Без заметок';
+  const del=document.createElement('button');del.className='danger';del.type='button';del.textContent='Удалить';
+  del.addEventListener('click',async()=>{
+   if(!currentUser)return;
+   del.disabled=true;
+   const {error}=await supabaseClient.from('finds').delete().eq('id',item.id);
+   if(error){setAuthStatus('Не удалось удалить запись: '+error.message,true);del.disabled=false;return;}
+   currentEntries=currentEntries.filter(x=>x.id!==item.id);renderEntries();setAuthStatus('Запись удалена.');
+  });
+  card.append(h,meta,note,del);list.append(card);
+ });
+}
+async function refreshAuthSession(){
+ if(!supabaseClient){setAuthStatus('Не загрузилась библиотека Supabase. Проверь подключение к интернету.',true);return;}
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error){setAuthStatus('Ошибка проверки входа: '+error.message,true);return;}
+ currentUser=data.session?.user||null;updateAuthUI();
+ if(currentUser){setAuthStatus('Вход выполнен. Личные находки синхронизируются с аккаунтом.');await loadCloudEntries();}
+ else{setAuthStatus('Войди или создай аккаунт. Для регистрации потребуется подтвердить электронную почту.');renderEntries();}
+}
+document.getElementById('authSignIn').addEventListener('click',async()=>{
+ const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value;
+ if(!email||!password){setAuthStatus('Введи электронную почту и пароль.',true);return;}
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+ if(error){setAuthStatus('Не удалось войти: '+error.message,true);return;}
+ currentUser=data.user;updateAuthUI();setAuthStatus('Вход выполнен.');await loadCloudEntries();
+});
+document.getElementById('authSignUp').addEventListener('click',async()=>{
+ const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value;
+ if(!email||password.length<8){setAuthStatus('Укажи почту и пароль длиной не менее 8 символов.',true);return;}
+ const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+ if(error){setAuthStatus('Не удалось создать аккаунт: '+error.message,true);return;}
+ if(data.session){currentUser=data.user;updateAuthUI();setAuthStatus('Аккаунт создан.');await loadCloudEntries();}
+ else setAuthStatus('Письмо для подтверждения отправлено на '+email+'. Подтверди почту, затем войди.');
+});
+document.getElementById('authReset').addEventListener('click',async()=>{
+ const email=document.getElementById('authEmail').value.trim();
+ if(!email){setAuthStatus('Сначала введи электронную почту.',true);return;}
+ const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+ setAuthStatus(error?'Не удалось отправить письмо: '+error.message:'Если аккаунт с такой почтой существует, письмо для сброса пароля отправлено.',!!error);
+});
+document.getElementById('authSavePassword').addEventListener('click',async()=>{
+ const password=document.getElementById('authNewPassword').value;
+ if(password.length<8){setAuthStatus('Новый пароль должен содержать не менее 8 символов.',true);return;}
+ const {error}=await supabaseClient.auth.updateUser({password});
+ if(error){setAuthStatus('Не удалось обновить пароль: '+error.message,true);return;}
+ document.getElementById('authRecovery').hidden=true;setAuthStatus('Пароль обновлён.');
+});
+document.getElementById('authSignOut').addEventListener('click',async()=>{
+ const {error}=await supabaseClient.auth.signOut();
+ if(error){setAuthStatus('Не удалось выйти: '+error.message,true);return;}
+ currentUser=null;currentEntries=[];updateAuthUI();renderEntries();setAuthStatus('Вы вышли из аккаунта.');
+});
+supabaseClient?.auth.onAuthStateChange((event,session)=>{
+ currentUser=session?.user||null;updateAuthUI();
+ if(event==='PASSWORD_RECOVERY')document.getElementById('authRecovery').hidden=false;
+ if(event==='SIGNED_IN')setTimeout(()=>loadCloudEntries(),0);
+ if(event==='SIGNED_OUT'){currentEntries=[];renderEntries();}
+});
+entryForm.addEventListener('submit',async e=>{
+ e.preventDefault();if(!currentUser){setAuthStatus('Сначала войди в аккаунт.',true);return;}
+ const button=entryForm.querySelector('button[type="submit"]');button.disabled=true;
+ const row={user_id:currentUser.id,title:document.getElementById('entryTitle').value.trim(),found_at:document.getElementById('entryDate').value||null,location:document.getElementById('entryPlace').value.trim(),description:document.getElementById('entryNote').value.trim()};
+ const {data,error}=await supabaseClient.from('finds').insert(row).select('id,title,description,location,found_at,created_at').single();
+ button.disabled=false;
+ if(error){setAuthStatus('Не удалось сохранить находку: '+error.message,true);return;}
+ currentEntries.unshift({id:data.id,title:data.title,note:data.description||'',place:data.location||'',date:data.found_at||''});
+ e.target.reset();renderEntries();setAuthStatus('Находка сохранена в аккаунте.');
+});
+document.getElementById('exportEntries').addEventListener('click',()=>{
+ if(!currentUser)return;
+ const blob=new Blob([JSON.stringify(currentEntries,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='arhiv-kopatelya-nahodki.json';a.click();URL.revokeObjectURL(url);
+});
+refreshAuthSession();
 let mapUrl=null;document.getElementById('mapFile').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;if(mapUrl)URL.revokeObjectURL(mapUrl);mapUrl=URL.createObjectURL(f);const img=document.createElement('img');img.src=mapUrl;img.alt='Загруженная историческая карта';const box=document.getElementById('mapView');box.replaceChildren(img);document.getElementById('mapInfo').textContent=f.name+' · '+Math.round(f.size/1024/1024*10)/10+' МБ';});
 document.getElementById('clearMap').addEventListener('click',()=>{if(mapUrl)URL.revokeObjectURL(mapUrl);mapUrl=null;document.getElementById('mapFile').value='';document.getElementById('mapInfo').textContent='Файл не выбран';document.getElementById('mapView').innerHTML='<div><div style="font-size:42px">⌖</div><b>Область просмотра карты</b><p>Выбери изображение карты со своего устройства.</p></div>';});
 if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
