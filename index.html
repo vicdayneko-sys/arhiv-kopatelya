@@ -10,7 +10,7 @@
 <style>
 :root{color-scheme:dark;--bg:#11130f;--panel:#1b2019;--panel2:#22291f;--line:#394332;--gold:#d8b879;--cream:#f1eadb;--muted:#b7b9a9;--green:#9eb58a;--red:#d69b83}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:86px}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#39412c 0,transparent 42%),var(--bg);color:var(--cream);font:16px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
-header{position:sticky;top:0;z-index:10;background:#11130feF;border-bottom:1px solid #343d2d;backdrop-filter:blur(14px)}.bar{height:74px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;text-decoration:none}.mark{width:42px;height:42px;border:1px solid #9a8151;border-radius:13px;display:grid;place-items:center;color:var(--gold);font-size:25px;background:linear-gradient(145deg,#343b29,#171b15)}.brand b{display:block;letter-spacing:.11em;font-size:13px}.brand small{display:block;color:var(--muted);font-size:11px}.nav{display:flex;align-items:center;gap:22px}.nav a{text-decoration:none;color:#c4c8b8;font-size:13px}.nav a:hover{color:var(--gold)}.nav .nav-cta{padding:9px 14px;border:1px solid #746443;border-radius:9px;color:var(--gold)}.menu{display:none;background:none;border:1px solid var(--line);color:var(--cream);padding:8px 11px;border-radius:8px}
+header{position:sticky;top:0;z-index:10;background:#11130feF;border-bottom:1px solid #343d2d;backdrop-filter:blur(14px)}.bar{height:74px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;text-decoration:none}.mark{width:42px;height:42px;border:1px solid #9a8151;border-radius:13px;display:grid;place-items:center;color:var(--gold);font-size:25px;background:linear-gradient(145deg,#343b29,#171b15)}.brand b{display:block;letter-spacing:.11em;font-size:13px}.brand small{display:block;color:var(--muted);font-size:11px}.nav{display:flex;align-items:center;gap:22px}.nav a{text-decoration:none;color:#c4c8b8;font-size:13px}.nav a:hover{color:var(--gold)}.nav .nav-cta{padding:9px 14px;border:1px solid #746443;border-radius:9px;color:var(--gold)}.menu{display:none;background:none;border:1px solid var(--line);color:var(--cream);padding:8px 11px;border-radius:8px}.lang-toggle{background:#20261d;border:1px solid #746443;color:var(--gold);padding:8px 12px;border-radius:8px;font-weight:800;cursor:pointer}.bar-tools{display:flex;align-items:center;gap:10px}.language-gate{position:fixed;inset:0;z-index:100;background:rgba(8,10,8,.94);backdrop-filter:blur(16px);display:grid;place-items:center;padding:22px}.language-gate[hidden]{display:none}.language-box{width:min(460px,100%);padding:34px;border:1px solid #76613e;border-radius:20px;background:linear-gradient(145deg,#293123,#151a14);box-shadow:0 24px 80px #0009;text-align:center}.language-box .mark{margin:0 auto 18px}.language-box h2{font:500 32px Georgia,serif;margin:0 0 8px}.language-box p{color:var(--muted);margin:0 0 24px}.language-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}.language-options button{padding:15px;border-radius:11px;border:1px solid #76613e;background:#d8b879;color:#171910;font-weight:800;font-size:16px;cursor:pointer}.language-options button+button{background:#20261d;color:var(--cream)}.language-box small{display:block;color:#929987;margin-top:18px}@media(max-width:760px){.bar-tools{gap:7px}.lang-toggle{padding:8px 9px}}
 .hero{padding:92px 0 74px;display:grid;grid-template-columns:1.15fr .85fr;gap:55px;align-items:center}.kicker{color:var(--gold);font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:800}.hero h1{font:500 clamp(43px,6.5vw,76px)/1.02 Georgia,serif;letter-spacing:-.035em;margin:19px 0}.hero h1 em{color:var(--gold);font-style:normal}.lead{max-width:640px;color:#c6c8b9;font-size:18px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:29px 0 15px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 19px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:750;transition:.18s}.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}.primary{background:var(--gold);color:#171910}.secondary{border:1px solid #59634b;color:var(--cream);background:#20261d}.fine{font-size:12px;color:#929987}.hero-art{min-height:360px;position:relative;border:1px solid #4a543e;border-radius:22px;overflow:hidden;background:linear-gradient(145deg,#303a2b,#171c16 65%);display:flex;align-items:center;justify-content:center}.hero-art:before,.hero-art:after{content:"";position:absolute;border:1px solid #82906b55;border-radius:50%;width:310px;height:310px}.hero-art:after{width:230px;height:230px}.compass{position:relative;z-index:1;width:170px;height:170px;border:1px solid #a48a56;border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:94px;text-shadow:0 0 35px #d8b87955}.art-label{position:absolute;bottom:23px;left:25px;color:#c1c6b5;font-size:11px;letter-spacing:.17em;text-transform:uppercase}
 .strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#171c15}.strip-in{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:18px 0}.strip-item{display:flex;gap:12px;align-items:center;color:#c5c8b8;font-size:13px}.strip-item b{color:var(--gold);font-size:18px}
 section.content{padding:78px 0}.section-head{max-width:700px;margin-bottom:29px}.section-head .kicker{margin-bottom:10px}.section-head h2{font:500 clamp(30px,4vw,46px)/1.1 Georgia,serif;margin:0 0 13px}.section-head p{margin:0;color:var(--muted)}
@@ -31,9 +31,12 @@ footer{border-top:1px solid var(--line);padding:27px 0 40px;color:#8f9685;font-s
 <body>
 <header><div class="wrap bar">
 <a class="brand" href="#"><span class="mark">⌖</span><span><b>АРХИВ КОПАТЕЛЯ</b><small>Исследуй прошлое. Проверяй факты.</small></span></a>
-<button class="menu" id="menu" aria-label="Открыть меню">☰</button>
+<div class="bar-tools"><button class="lang-toggle" id="langToggle" type="button" aria-label="Change language">EN</button><button class="menu" id="menu" aria-label="Открыть меню">☰</button></div>
 <nav class="nav" id="nav"><a href="#about">О проекте</a><a href="#tools">Возможности</a><a href="#honest">Плюсы и ограничения</a><a href="#security">Безопасность</a><a class="nav-cta" href="#download">Скачать</a></nav>
 </div></header>
+<div class="language-gate" id="languageGate" role="dialog" aria-modal="true" aria-labelledby="languageTitle">
+<div class="language-box"><span class="mark">⌖</span><h2 id="languageTitle">Выберите язык / Choose your language</h2><p>Архив Копателя · Explorer's Archive</p><div class="language-options"><button type="button" data-language="ru">Русский</button><button type="button" data-language="en">English</button></div><small>Язык можно изменить в верхней части сайта.</small></div>
+</div>
 <main>
 <div class="wrap hero">
 <div><div class="kicker">Независимый исследовательский инструмент</div><h1>У прошлого<br>есть <em>координаты.</em></h1>
@@ -85,7 +88,84 @@ footer{border-top:1px solid var(--line);padding:27px 0 40px;color:#8f9685;font-s
 </main>
 <footer><div class="wrap foot"><span>© 2026 «Архив Копателя». Независимый проект.</span><span><a href="https://github.com/vicdayneko-sys/arhiv-kopatelya">GitHub проекта</a> · <a href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases">Версии и загрузки</a></span></div></footer>
 <script>
-const menu=document.getElementById('menu'),nav=document.getElementById('nav');menu.addEventListener('click',()=>nav.classList.toggle('open'));nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('open')));
+const menu=document.getElementById('menu'),nav=document.getElementById('nav');
+menu.addEventListener('click',()=>nav.classList.toggle('open'));
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('open')));
+const languageGate=document.getElementById('languageGate');
+const languageToggle=document.getElementById('langToggle');
+const englishText=[
+['.brand b','EXPLORER\'S ARCHIVE'],['.brand small','Explore the past. Verify the facts.'],
+['.nav a:nth-child(1)','About'],['.nav a:nth-child(2)','Features'],['.nav a:nth-child(3)','Pros & limitations'],['.nav a:nth-child(4)','Privacy'],['.nav a:nth-child(5)','Download'],
+['.hero .kicker','AN INDEPENDENT RESEARCH TOOL'],['.hero h1','The past has<br><em>coordinates.</em>'],['.hero .lead','Explorer’s Archive helps you study historical maps, research former settlements, explore a coin catalogue and keep a personal record of finds.'],['.hero .actions a:nth-child(1)','↓ Choose a version'],['.hero .actions a:nth-child(2)','About the project'],['.hero .fine','The project is evolving. We explain its limitations as openly as its features.'],
+['.strip-item:nth-child(1)','<b>01</b> Historical maps and terrain'],['.strip-item:nth-child(2)','<b>02</b> Coin reference catalogue'],['.strip-item:nth-child(3)','<b>03</b> Personal research journal'],
+['#about .kicker','01 / ABOUT'],['#about h2','What is Explorer’s Archive for?'],['#about .section-head p','A supporting digital tool for people interested in history, local studies, cartography and numismatics. It brings several useful sections together to make research easier to organise.'],
+['#tools .kicker','02 / HOW IT WORKS'],['#tools h2','From a question to a verified source'],['#tools .section-head p','The app does not replace archives, museums, scholarly catalogues or field research. It helps organise the early stages of an investigation.'],
+['#honest .kicker','03 / NO MARKETING PROMISES'],['#honest h2','Strengths and limitations'],['#honest .section-head p','We will not promise to “find any treasure” or guarantee the accuracy of automated analysis. This is a research tool, not a magic button.'],
+['#security .kicker','04 / TRANSPARENCY & SECURITY'],['#security h2','How your data is handled'],['#security .section-head p','No claims of perfect security. Here is what you should know before using the app.'],
+['#download .kicker','05 / DOWNLOAD'],['#download h2','Choose your platform'],['#download .download-panel > p','Downloads are hosted in the project’s official GitHub Releases. Check the file name and version before installing.'],
+['#download .download-card:nth-child(1) h3','Windows 10 / 11'],['#download .download-card:nth-child(1) p','Installer for x64 Windows computers. Version 2.5.13.'],['#download .download-card:nth-child(1) .btn','↓ Download .EXE'],
+['#download .download-card:nth-child(2) h3','Android'],['#download .download-card:nth-child(2) p','Install the APK manually. Version 1.0.2. An internet connection is required.'],['#download .download-card:nth-child(2) .btn','↓ Download .APK'],
+['#download .notice','<b>Historical maps:</b> the project’s map catalogue is available separately. The 1853 Mende map of Tver Governorate is about 199 MB and can be loaded as a historical overlay in supported versions.'],
+['#download > .download-panel > a:nth-of-type(1)','Open historical map catalogue ↗'],['#download .fine','The Android app is not yet available on Google Play. To view source changes and previous builds, visit GitHub.'],['#download > .download-panel > a:nth-of-type(2)','View all GitHub releases ↗'],
+['#faq .kicker','06 / FAQ'],['#faq h2','Before you install'],
+['footer .foot span:first-child','© 2026 Explorer’s Archive. Independent project.'],['footer .foot span:last-child','<a href="https://github.com/vicdayneko-sys/arhiv-kopatelya">Project on GitHub</a> · <a href="https://github.com/vicdayneko-sys/arhiv-kopatelya/releases">Releases and downloads</a>']
+];
+const cardTranslations=[
+['Historical terrain','View and compare cartographic materials, study former place names and the locations of settlements.','Maps and geography'],
+['AI-assisted archive research','Get help shaping search queries and analysing open sources. Always verify results against original records.','Research assistant'],
+['Coin catalogue','A reference overview of coin series of the Russian Empire and starting points for studying varieties.','Numismatics'],
+['Finds journal','Keep personal notes about finds, dates, places and observations for your research.','Personal archive'],
+['Your own maps','Load map images from your device to view and compare research materials in the app.','User materials'],
+['Project development','New sections and improvements are added gradually. User feedback helps set priorities.','In development']
+];
+const stepTranslations=[
+['Define your question','Choose a historical area, a coin or a source you want to study.'],
+['Explore the material','Use maps, reference sections and the AI assistant to find useful leads and sources.'],
+['Verify and save','Check information against original sources and add useful observations to your journal.']
+];
+const truthTranslations=[
+['What may be useful',['Several research tools are brought together in one place.','You can keep personal notes and load your own materials.','AI can help you get started and organise a research question.','Versions are available for Windows and Android.','You can download the app without registering on the website.']],
+['Important limitations',['AI can make mistakes and confuse dates, names or sources.','The coin catalogue does not cover every known die variety.','The Android version loads the web app and requires internet access.','Some features depend on third-party map and archive services.','The app is not yet on Google Play; the Windows installer is not digitally signed by a publisher.']]
+];
+const securityTranslations=[
+['AI requests','Research query text is sent to the project server for processing by an AI service. Do not enter passwords, addresses, phone numbers or other private information.'],
+['Personal notes','The current web version stores the finds journal locally in the browser or WebView on your device. Clearing app or browser data may erase these notes. Keep backups.'],
+['Download safety','Install files only from links on this website and the project’s official GitHub repository. Hosting on GitHub does not guarantee that software is error-free or harmless.']
+];
+const faqTranslations=[
+['Is the app free?','Downloading the app from the project website is free. Some features, such as AI request processing, depend on server infrastructure and may not always be available.'],
+['Can I use it offline?','No. The current versions require an internet connection for full functionality. The Android version opens the web app inside a separate window.'],
+['Can AI identify an old village or a find location accurately?','No. AI can suggest research directions, but it cannot guarantee that a settlement existed, provide precise coordinates or establish a historical conclusion. Check the sources yourself.'],
+['Why is the Android app not on Google Play?','It is currently distributed directly through the official project website and GitHub Releases. Publishing in the store requires a separate developer registration and app review.'],
+['Where can I report a bug?','Open the Issues section in the <a href="https://github.com/vicdayneko-sys/arhiv-kopatelya/issues">project’s GitHub repository</a> and describe the problem, including your platform and app version. Do not post personal data.']
+];
+function applyLanguage(language){
+ const en=language==='en';
+ document.documentElement.lang=en?'en':'ru';
+ document.title=en?'Explorer’s Archive — explore history':'Архив Копателя — исследуй историю';
+ document.querySelector('meta[name="description"]').content=en?'Explorer’s Archive — tools for historical maps, archival research, coins and personal finds. Honest about features and limitations.':'Архив Копателя — инструменты для изучения исторических карт, архивных мест, монет и собственных находок. Честно о возможностях и ограничениях.';
+ if(en){
+  englishText.forEach(([selector,value])=>{const el=document.querySelector(selector);if(el)el.innerHTML=value;});
+  document.querySelectorAll('#about .card').forEach((el,i)=>{if(cardTranslations[i]){el.querySelector('h3').textContent=cardTranslations[i][0];el.querySelector('p').textContent=cardTranslations[i][1];el.querySelector('.tag').textContent=cardTranslations[i][2];}});
+  document.querySelectorAll('#tools .step').forEach((el,i)=>{if(stepTranslations[i]){el.querySelector('h3').textContent=stepTranslations[i][0];el.querySelector('p').textContent=stepTranslations[i][1];}});
+  document.querySelectorAll('#honest .truth').forEach((el,i)=>{const t=truthTranslations[i];if(t){el.querySelector('h3').textContent=t[0];el.querySelectorAll('li').forEach((li,j)=>{if(t[1][j])li.textContent=t[1][j];});}});
+  document.querySelectorAll('#security .card').forEach((el,i)=>{const t=securityTranslations[i];if(t){el.querySelector('h3').textContent=t[0];el.querySelector('p').textContent=t[1];}});
+  document.querySelectorAll('#faq details').forEach((el,i)=>{const t=faqTranslations[i];if(t){el.querySelector('summary').textContent=t[0];el.querySelector('p').innerHTML=t[1];}});
+  const notice=document.querySelector('#security .notice');if(notice)notice.innerHTML='<b>Important:</b> Windows may display a SmartScreen warning because the installer is not yet signed with a publisher certificate. Android may ask you to allow installation from the selected source. Do not disable your device protection to install the app. If you are unsure about a file, do not run it.';
+  const mapLink=document.querySelector('#download .download-panel a[href="./maps/"]');if(mapLink)mapLink.textContent='Open historical map catalogue ↗';
+  const releasesLink=document.querySelector('#download .download-panel a[href*="/releases"]');if(releasesLink)releasesLink.textContent='View all GitHub releases ↗';
+ }else{
+  location.reload();
+ }
+ languageToggle.textContent=en?'RU':'EN';
+ languageToggle.setAttribute('aria-label',en?'Switch to Russian':'Переключить на английский');
+ try{localStorage.setItem('arhiv-kopatelya-language',language);}catch{}
+}
+function chooseLanguage(language){applyLanguage(language);languageGate.hidden=true;}
+document.querySelectorAll('[data-language]').forEach(button=>button.addEventListener('click',()=>chooseLanguage(button.dataset.language)));
+languageToggle.addEventListener('click',()=>{const current=document.documentElement.lang==='en'?'en':'ru';chooseLanguage(current==='en'?'ru':'en');});
+let savedLanguage=null;try{savedLanguage=localStorage.getItem('arhiv-kopatelya-language');}catch{}
+if(savedLanguage==='ru'||savedLanguage==='en'){applyLanguage(savedLanguage);languageGate.hidden=true;}else{languageGate.hidden=false;}
 </script>
 <script>
 /* Декоративный снегопад: не перехватывает клики и отключается при reduced motion */
