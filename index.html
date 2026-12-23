@@ -96,7 +96,7 @@ const languageToggle=document.getElementById('langToggle');
 const englishText=[
 ['.brand b','EXPLORER\'S ARCHIVE'],['.brand small','Explore the past. Verify the facts.'],
 ['.nav a:nth-child(1)','About'],['.nav a:nth-child(2)','Features'],['.nav a:nth-child(3)','Pros & limitations'],['.nav a:nth-child(4)','Privacy'],['.nav a:nth-child(5)','Download'],
-['.hero .kicker','AN INDEPENDENT RESEARCH TOOL'],['.hero h1','The past has<br><em>coordinates.</em>'],['.hero .lead','Explorer’s Archive helps you study historical maps, research former settlements, explore a coin catalogue and keep a personal record of finds.'],['.hero .actions a:nth-child(1)','↓ Choose a version'],['.hero .actions a:nth-child(2)','About the project'],['.hero .fine','The project is evolving. We explain its limitations as openly as its features.'],
+['.hero .kicker','AN INDEPENDENT RESEARCH TOOL'],['.art-label','MAPS · ARCHIVES · FINDS'],['.hero h1','The past has<br><em>coordinates.</em>'],['.hero .lead','Explorer’s Archive helps you study historical maps, research former settlements, explore a coin catalogue and keep a personal record of finds.'],['.hero .actions a:nth-child(1)','↓ Choose a version'],['.hero .actions a:nth-child(2)','About the project'],['.hero .fine','The project is evolving. We explain its limitations as openly as its features.'],
 ['.strip-item:nth-child(1)','<b>01</b> Historical maps and terrain'],['.strip-item:nth-child(2)','<b>02</b> Coin reference catalogue'],['.strip-item:nth-child(3)','<b>03</b> Personal research journal'],
 ['#about .kicker','01 / ABOUT'],['#about h2','What is Explorer’s Archive for?'],['#about .section-head p','A supporting digital tool for people interested in history, local studies, cartography and numismatics. It brings several useful sections together to make research easier to organise.'],
 ['#tools .kicker','02 / HOW IT WORKS'],['#tools h2','From a question to a verified source'],['#tools .section-head p','The app does not replace archives, museums, scholarly catalogues or field research. It helps organise the early stages of an investigation.'],
@@ -155,7 +155,9 @@ function applyLanguage(language){
   const mapLink=document.querySelector('#download .download-panel a[href="./maps/"]');if(mapLink)mapLink.textContent='Open historical map catalogue ↗';
   const releasesLink=document.querySelector('#download .download-panel a[href*="/releases"]');if(releasesLink)releasesLink.textContent='View all GitHub releases ↗';
  }else{
+  try{localStorage.setItem('arhiv-kopatelya-language','ru');}catch{}
   location.reload();
+  return;
  }
  languageToggle.textContent=en?'RU':'EN';
  languageToggle.setAttribute('aria-label',en?'Switch to Russian':'Переключить на английский');
