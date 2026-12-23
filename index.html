@@ -167,7 +167,7 @@ function chooseLanguage(language){applyLanguage(language);languageGate.hidden=tr
 document.querySelectorAll('[data-language]').forEach(button=>button.addEventListener('click',()=>chooseLanguage(button.dataset.language)));
 languageToggle.addEventListener('click',()=>{const current=document.documentElement.lang==='en'?'en':'ru';chooseLanguage(current==='en'?'ru':'en');});
 let savedLanguage=null;try{savedLanguage=localStorage.getItem('arhiv-kopatelya-language');}catch{}
-if(savedLanguage==='ru'||savedLanguage==='en'){applyLanguage(savedLanguage);languageGate.hidden=true;}else{languageGate.hidden=false;}
+if(savedLanguage==='en'){applyLanguage('en');languageGate.hidden=true;}else if(savedLanguage==='ru'){document.documentElement.lang='ru';languageToggle.textContent='EN';languageToggle.setAttribute('aria-label','Переключить на английский');languageGate.hidden=true;}else{languageGate.hidden=false;}
 </script>
 <script>
 /* Декоративный снегопад: не перехватывает клики и отключается при reduced motion */
